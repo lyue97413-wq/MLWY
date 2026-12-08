@@ -1,0 +1,2280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b11">
+<title>骰局 · 政令判定</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<style>
+  :root{
+    --bg:#080b11;
+    --panel:rgba(18,23,34,.8);
+    --line:rgba(255,255,255,.08);
+    --text:#e9edf5;
+    --muted:#8b95a8;
+    --gold:#f5c451;
+    --rose:#fb7185;
+    --radius:24px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    padding:28px 16px;
+    display:flex;
+    min-height:100vh;
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 620px at 50% -12%, rgba(245,196,81,.12), transparent 62%),
+      radial-gradient(760px 520px at 92% 112%, rgba(94,234,212,.07), transparent 60%),
+      radial-gradient(600px 400px at 0% 100%, rgba(120,140,255,.07), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:3px 3px;
+    pointer-events:none;opacity:.5;z-index:0;
+  }
+
+  .app{
+    position:relative;z-index:1;
+    margin:auto;
+    width:100%;max-width:760px;min-width:0;
+    padding:26px 24px 22px;
+    border-radius:var(--radius);
+    background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:0 40px 80px -32px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.05) inset;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+
+  /* ---------- 顶部 ---------- */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{
+    width:42px;height:42px;border-radius:13px;flex:none;
+    display:grid;place-items:center;font-size:21px;
+    background:linear-gradient(160deg,rgba(245,196,81,.24),rgba(245,196,81,.05));
+    border:1px solid rgba(245,196,81,.28);
+    box-shadow:0 0 26px -6px rgba(245,196,81,.4);
+  }
+  h1{margin:0;font-size:18px;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+  .tag{
+    font-size:9.5px;font-weight:700;letter-spacing:.1em;
+    color:#f7cd68;background:rgba(245,196,81,.12);
+    border:1px solid rgba(245,196,81,.28);
+    padding:2px 6px;border-radius:5px;
+  }
+  .sub{margin:6px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .top-actions{display:flex;gap:7px;flex:none}
+  .icon-btn{
+    width:34px;height:34px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(255,255,255,.035);
+    color:#aab4c6;font-family:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;transition:all .15s ease;touch-action:manipulation;
+  }
+  .icon-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
+  .icon-btn:disabled{opacity:.4;cursor:default}
+
+  /* ---------- 功能区 tab ---------- */
+  .zones{
+    margin-top:16px;
+    display:flex;gap:6px;
+    overflow-x:auto;
+    min-width:0;
+    padding-bottom:4px;
+    scrollbar-width:none;
+  }
+  .zones::-webkit-scrollbar{display:none}
+  .zone-tab{
+    flex:none;height:36px;padding:0 12px;
+    display:flex;align-items:center;gap:6px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.025);
+    color:#98a3b7;
+    font-family:inherit;font-size:12px;font-weight:600;
+    cursor:pointer;white-space:nowrap;
+    transition:all .16s ease;touch-action:manipulation;
+  }
+  .zone-tab:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .zone-tab.active{
+    color:var(--zc);
+    background:var(--zs);
+    border-color:var(--zb);
+    box-shadow:0 6px 18px -12px var(--zc);
+  }
+  .zone-tab .zi{font-size:14px;line-height:1}
+
+  /* ---------- 分区主体 ---------- */
+  .zone-panel{
+    position:relative;
+    margin-top:12px;
+    padding:18px;
+    border-radius:18px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.038),rgba(255,255,255,.012));
+    overflow:hidden;
+  }
+  .zone-panel::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:130px;
+    background:radial-gradient(430px 130px at 24% 0,var(--zs),transparent 76%);
+    pointer-events:none;
+  }
+  .zone-head{position:relative;display:flex;align-items:center;gap:12px}
+  .z-icon{
+    width:48px;height:48px;border-radius:14px;flex:none;
+    display:grid;place-items:center;font-size:23px;
+    background:var(--zs);border:1px solid var(--zb);
+  }
+  .z-text{min-width:0}
+  .z-text h2{margin:0;font-size:16px;letter-spacing:.03em}
+  .z-desc{margin:4px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
+  .z-badge{
+    margin-left:auto;flex:none;
+    font-size:9px;font-weight:700;letter-spacing:.1em;
+    color:var(--zc);background:var(--zs);
+    border:1px solid var(--zb);
+    padding:3px 7px;border-radius:99px;
+  }
+
+  /* ---------- 本区骰面 ---------- */
+  .zone-config{
+    position:relative;
+    margin-top:12px;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:7px 9px;
+    border-radius:11px;
+    border:1px solid var(--line);
+    background:rgba(0,0,0,.18);
+  }
+  .zc-label{font-size:10.5px;color:#aab4c6;font-weight:600;flex:none}
+  .zc-hint{margin-left:auto;font-size:9.5px;color:#6f7a8d;line-height:1.4}
+  .zone-presets button{height:26px;min-width:34px;padding:0 7px;font-size:10.5px}
+
+  /* ---------- 战役标题 ---------- */
+  .battle-head{
+    position:relative;
+    margin-top:12px;
+    padding:11px 13px;
+    border-radius:12px;
+    border:1px solid var(--zb);
+    background:linear-gradient(135deg,var(--zs),rgba(0,0,0,.1));
+  }
+  .battle-label{font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--zc);opacity:.85}
+  .battle-name{
+    margin:3px 0 0;font-size:20px;font-weight:800;line-height:1.3;
+    color:#f2f5fa;letter-spacing:.02em;
+  }
+  .battle-sub{margin:4px 0 0;font-size:10px;color:#8f9aad;line-height:1.5}
+
+  /* ---------- 事件名 ---------- */
+  .event-row{
+    position:relative;
+    margin-top:15px;
+    display:flex;align-items:center;gap:10px;
+    padding:8px 12px;
+    border-radius:12px;
+    background:rgba(0,0,0,.24);
+    border:1px solid var(--line);
+    transition:border-color .15s ease;
+  }
+  .event-row:focus-within{border-color:var(--zb)}
+  .event-row label{font-size:11px;color:#aab4c6;font-weight:600;flex:none}
+  .event-row input{
+    flex:1;min-width:0;width:100%;
+    background:transparent;border:0;outline:none;
+    color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;
+    padding:3px 0;
+  }
+  .event-row input::placeholder{color:#5f6a7e}
+
+  /* ---------- 判定值 ---------- */
+  .threshold{
+    position:relative;
+    margin-top:11px;
+    display:flex;align-items:center;gap:14px;
+    padding:11px 14px;
+    border-radius:14px;
+    border:1px solid var(--zb);
+    background:linear-gradient(135deg,var(--zs),rgba(0,0,0,.1));
+  }
+  .th-left{min-width:0}
+  .th-label{display:block;font-size:11px;font-weight:600;color:#b9c3d3}
+  .th-range{display:block;margin-top:3px;font-size:9.5px;color:#7d889b;font-variant-numeric:tabular-nums}
+  .th-num{
+    display:block;
+    width:112px;height:56px;padding:0;
+    border:0;outline:none;background:transparent;
+    font-family:inherit;font-size:46px;font-weight:800;line-height:1;
+    color:var(--zc);-webkit-text-fill-color:var(--zc);
+    font-variant-numeric:tabular-nums;text-align:center;
+    text-shadow:0 0 26px var(--zs);letter-spacing:-.04em;
+    caret-color:var(--zc);
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .th-num:focus{background:rgba(255,255,255,.045);border-radius:9px}
+  .th-num:disabled{opacity:1;cursor:default}
+  .th-num::-webkit-outer-spin-button,
+  .th-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .th-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .th-hint{font-size:9.5px;color:#7d889b;text-align:right;line-height:1.45}
+  .mini-btn{
+    height:27px;padding:0 10px;
+    border-radius:8px;
+    border:1px solid var(--zb);
+    background:rgba(0,0,0,.18);
+    color:var(--zc);font-family:inherit;font-size:10.5px;font-weight:600;
+    cursor:pointer;transition:all .15s ease;touch-action:manipulation;
+  }
+  .mini-btn:hover{background:rgba(255,255,255,.07)}
+  .mini-btn:disabled{opacity:.35;cursor:default}
+
+  /* ---------- 两家 ---------- */
+  .sides{margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .side{
+    position:relative;
+    padding:13px;
+    border-radius:15px;
+    border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.014));
+    overflow:hidden;
+    transition:border-color .25s ease,box-shadow .25s ease;
+  }
+  .side::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--sc),transparent);
+    opacity:.6;
+  }
+  .side-a{--sc:#f5c451;--ss:rgba(245,196,81,.11);--sb:rgba(245,196,81,.4)}
+  .side-b{--sc:#fb7185;--ss:rgba(251,113,133,.1);--sb:rgba(251,113,133,.4)}
+  .side.winner{
+    border-color:var(--sb);
+    box-shadow:0 0 0 1px var(--sb),0 18px 38px -26px var(--sc);
+  }
+  .mini-stepper{
+    display:flex;align-items:center;
+    height:27px;border-radius:8px;
+    background:rgba(0,0,0,.3);
+    border:1px solid var(--line);
+    overflow:hidden;flex:none;
+    min-width:0;
+    transition:border-color .15s ease;
+  }
+  .mini-stepper:focus-within{border-color:var(--sb)}
+  .mini-step{
+    width:23px;height:100%;padding:0;
+    border:0;background:transparent;
+    color:#8b95a8;font-family:inherit;font-size:13px;line-height:1;
+    cursor:pointer;transition:background .15s,color .15s;
+    touch-action:manipulation;
+  }
+  .mini-step:hover{background:rgba(255,255,255,.08);color:#fff}
+  .mini-step:disabled{opacity:.35;cursor:default;background:transparent}
+  .mini-input{
+    width:40px;height:100%;padding:0;
+    border:0;outline:none;background:transparent;
+    color:#d5dcea;text-align:center;
+    font-family:inherit;font-size:11.5px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .mini-input:focus{background:rgba(245,196,81,.08)}
+  .mini-input::-webkit-outer-spin-button,
+  .mini-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .zone-faces-input{width:48px;font-size:12px}
+  .side-base{
+    display:flex;align-items:center;gap:6px;
+    margin-top:7px;
+    transition:opacity .2s ease;
+  }
+  .side-base.locked{opacity:.5}
+  .sb-label{font-size:9px;color:#6f7a8d;letter-spacing:.06em;flex:none}
+  .side-head{display:flex;align-items:center;gap:6px;min-width:0}
+  .side-dot{width:7px;height:7px;border-radius:50%;background:var(--sc);box-shadow:0 0 8px var(--sc);flex:none}
+  .side-name{
+    flex:1;min-width:0;
+    background:transparent;border:0;outline:none;
+    color:#e2e8f2;font-family:inherit;font-size:12.5px;font-weight:600;
+    padding:3px 4px;margin:-3px -4px;border-radius:6px;
+    text-overflow:ellipsis;
+  }
+  .side-name:hover{background:rgba(255,255,255,.05)}
+  .side-name:focus{background:rgba(255,255,255,.08);box-shadow:0 0 0 1px var(--sb)}
+  .side-value{
+    margin-top:6px;
+    font-size:56px;font-weight:800;line-height:1.02;letter-spacing:-.045em;
+    color:var(--sc);font-variant-numeric:tabular-nums;
+    filter:drop-shadow(0 8px 20px rgba(0,0,0,.42));
+    min-height:1.02em;
+  }
+  .side-value.dim{color:#4c5566;filter:none}
+  .side-value.rolling{opacity:.9}
+  .side-value[data-len="4"]{font-size:46px}
+  .side-value[data-len="5"]{font-size:38px}
+  .side-detail{
+    margin-top:2px;min-height:15px;
+    font-size:10.5px;color:#8f9aad;font-variant-numeric:tabular-nums;
+  }
+  .side-tier{
+    display:inline-block;margin-top:7px;
+    padding:3px 9px;border-radius:99px;
+    font-size:10.5px;font-weight:700;
+    border:1px solid transparent;
+  }
+  .side-btn{
+    margin-top:10px;width:100%;height:38px;
+    border-radius:10px;
+    border:1px solid var(--sb);
+    background:var(--ss);
+    color:var(--sc);
+    font-family:inherit;font-size:12.5px;font-weight:700;
+    cursor:pointer;transition:all .16s ease;touch-action:manipulation;
+  }
+  .side-btn:hover{background:rgba(255,255,255,.07)}
+  .side-btn:active{transform:translateY(1px)}
+  .side-btn:disabled{opacity:.45;cursor:default}
+
+  /* ---------- 七档颜色 ---------- */
+  .tier-bigfail{background:rgba(127,29,29,.52);border-color:rgba(248,113,113,.48);color:#fecaca}
+  .tier-fail{background:rgba(127,29,29,.34);border-color:rgba(248,113,113,.3);color:#fca5a5}
+  .tier-smallfail{background:rgba(124,45,18,.38);border-color:rgba(251,146,60,.36);color:#fdba74}
+  .tier-nothing{background:rgba(51,65,85,.5);border-color:rgba(148,163,184,.3);color:#cbd5e1}
+  .tier-smallsuccess{background:rgba(19,78,74,.46);border-color:rgba(45,212,191,.36);color:#99f6e4}
+  .tier-success{background:rgba(20,83,45,.46);border-color:rgba(74,222,128,.36);color:#86efac}
+  .tier-bigsuccess{background:rgba(120,53,15,.52);border-color:rgba(245,196,81,.52);color:#fde68a}
+
+  /* ---------- 对比 ---------- */
+  .compare{
+    margin-top:11px;
+    display:flex;align-items:center;gap:11px;
+    padding:11px 14px;min-height:58px;
+    border-radius:13px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.028);
+    transition:border-color .25s ease,background .25s ease;
+  }
+  .cmp-icon{font-size:22px;flex:none;line-height:1}
+  .cmp-main{min-width:0}
+  .cmp-title{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em}
+  .cmp-sub{margin:3px 0 0;font-size:10.5px;color:#8f9aad;line-height:1.5}
+  .compare.waiting .cmp-title{color:#aab4c6;font-weight:600}
+  .compare.win-a{border-color:rgba(245,196,81,.42);background:linear-gradient(90deg,rgba(245,196,81,.13),rgba(245,196,81,.02))}
+  .compare.win-a .cmp-title{color:#ffe6a8}
+  .compare.win-b{border-color:rgba(251,113,133,.42);background:linear-gradient(90deg,rgba(251,113,133,.12),rgba(251,113,133,.02))}
+  .compare.win-b .cmp-title{color:#ffc9d1}
+  .compare.tie{border-color:rgba(148,163,184,.26);background:rgba(148,163,184,.06)}
+  .compare.tie .cmp-title{color:#cbd5e1}
+
+  /* ---------- 操作 ---------- */
+  .actions{margin-top:11px;display:flex;gap:8px;justify-content:flex-end}
+  .ghost-btn,.primary-btn,.danger-btn{
+    height:38px;padding:0 15px;
+    border-radius:10px;
+    font-family:inherit;font-size:12px;font-weight:600;
+    cursor:pointer;transition:all .16s ease;touch-action:manipulation;
+  }
+  .ghost-btn{border:1px solid var(--line);background:rgba(255,255,255,.03);color:#aab4c6}
+  .ghost-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+  .primary-btn{border:1px solid rgba(245,196,81,.36);background:rgba(245,196,81,.13);color:#f7cd68}
+  .primary-btn:hover{background:rgba(245,196,81,.2)}
+  .ghost-btn:disabled,.primary-btn:disabled,.danger-btn:disabled{opacity:.4;cursor:default}
+
+  /* ---------- 战役记分 ---------- */
+  .war-board{
+    margin-top:12px;
+    padding:14px;
+    border-radius:15px;
+    border:1px solid rgba(251,113,133,.22);
+    background:linear-gradient(180deg,rgba(251,113,133,.07),rgba(255,255,255,.015));
+  }
+  .war-head{display:flex;align-items:center;gap:8px;min-width:0}
+  .war-head h3{margin:0;font-size:11.5px;color:#e6b8c1;letter-spacing:.04em;flex:none}
+  .war-count{font-size:10px;color:#8f9aad;font-variant-numeric:tabular-nums}
+  .war-score{
+    margin-top:10px;
+    display:grid;grid-template-columns:1fr auto 1fr;
+    align-items:center;gap:8px;
+  }
+  .war-side{text-align:center;min-width:0}
+  .ws-name{
+    display:block;font-size:10.5px;color:#aab4c6;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .war-side strong{
+    display:block;margin-top:2px;
+    font-size:30px;font-weight:800;line-height:1.1;
+    font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+  }
+  .war-a strong{color:#f5c451}
+  .war-b strong{color:#fb7185}
+  .ws-sub{display:block;margin-top:2px;font-size:9px;color:#7d889b}
+  .war-colon{font-size:22px;font-weight:700;color:#5f6a7e}
+  .war-verdict{
+    margin-top:10px;text-align:center;
+    font-size:24px;font-weight:800;line-height:1.25;letter-spacing:.02em;
+  }
+  .war-verdict.win-a{color:#ffe6a8}
+  .war-verdict.win-b{color:#ffc9d1}
+  .war-verdict.tie{color:#cbd5e1}
+  .war-sub{margin:3px 0 0;text-align:center;font-size:9.5px;color:#8f9aad;line-height:1.5}
+  .war-history{
+    margin-top:9px;
+    max-height:180px;overflow-y:auto;
+    display:flex;flex-direction:column;gap:5px;
+    padding-right:3px;
+  }
+  .war-history::-webkit-scrollbar{width:4px}
+  .war-history::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+  .war-battle{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:5px 8px;border-radius:8px;
+    background:rgba(0,0,0,.2);
+    border:1px solid transparent;
+    font-size:10px;color:#aab4c6;
+  }
+  .war-battle.latest{border-color:rgba(245,196,81,.3);background:rgba(245,196,81,.06)}
+  .wb-name{flex:none;color:#f7cd68;font-weight:700;white-space:nowrap}
+  .wb-a,.wb-b{font-variant-numeric:tabular-nums}
+  .wb-a{color:#f5c451}
+  .wb-b{color:#fb7185}
+  .wb-vs{color:#5f6a7e;font-size:9px;font-weight:700}
+  .wb-win{margin-left:auto;font-weight:700;color:#f7cd68;white-space:nowrap}
+  .wb-win.b{color:#fb7185}
+  .wb-win.tie{color:#93a0b5}
+
+  /* ---------- 记录 ---------- */
+  .log{margin-top:18px}
+  .log-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .log-head h3{margin:0;font-size:12px;color:#c3ccdb;letter-spacing:.04em}
+  .log-count{font-size:10.5px;color:#7d889b;font-variant-numeric:tabular-nums}
+  .log-list{display:flex;flex-direction:column;gap:7px;max-height:330px;overflow-y:auto;padding-right:4px}
+  .log-list::-webkit-scrollbar{width:5px}
+  .log-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+  .log-empty{
+    padding:18px 0;text-align:center;
+    font-size:11.5px;color:#69738a;
+    border:1px dashed rgba(255,255,255,.08);
+    border-radius:12px;
+  }
+  .log-item{
+    padding:9px 11px;
+    border-radius:11px;
+    border:1px solid rgba(255,255,255,.06);
+    border-left:2px solid var(--zc);
+    background:rgba(255,255,255,.025);
+  }
+  .log-line1{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10.5px;color:#8f9aad}
+  .log-zone{color:var(--zc);font-weight:700;white-space:nowrap}
+  .log-event{color:#dbe3f0;font-weight:600;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .log-th{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .log-line2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:#c9d2e1}
+  .log-side{white-space:nowrap}
+  .log-side b{font-size:12.5px;font-weight:800;color:#fff;margin-left:2px}
+  .ltier{font-style:normal;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:99px;margin-left:4px}
+  .log-vs{font-size:9px;color:#5f6a7e}
+  .log-res{margin-left:auto;font-size:10.5px;font-weight:600;color:#f7cd68;white-space:nowrap}
+  .log-res.b{color:#fb7185}
+  .log-res.tie{color:#93a0b5}
+
+  .footer{margin:16px 0 0;text-align:center;font-size:10px;color:#5d6678;letter-spacing:.03em;line-height:1.6}
+
+  /* ---------- 弹窗 ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+    background:rgba(3,6,11,.72);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .modal-card{
+    width:100%;max-width:540px;max-height:86vh;
+    overflow-y:auto;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,.1);
+    background:#0f1420;
+    box-shadow:0 40px 80px -20px rgba(0,0,0,.9);
+  }
+  .modal-head{
+    position:sticky;top:0;z-index:1;
+    display:flex;align-items:center;
+    padding:15px 18px;
+    border-bottom:1px solid var(--line);
+    background:#0f1420;
+  }
+  .modal-head h3{margin:0;font-size:14px;letter-spacing:.03em}
+  .modal-close{
+    margin-left:auto;width:28px;height:28px;
+    border:1px solid var(--line);border-radius:8px;
+    background:rgba(255,255,255,.03);color:#98a3b7;
+    font-family:inherit;font-size:16px;line-height:1;cursor:pointer;
+  }
+  .modal-close:hover{color:#fff;background:rgba(255,255,255,.07)}
+  .modal-body{padding:16px 18px;display:grid;gap:18px}
+  .modal-section h4{margin:0 0 8px;font-size:11.5px;color:#c3ccdb;letter-spacing:.05em}
+  .modal-section p{margin:6px 0;font-size:11.5px;color:#9aa5b8;line-height:1.7}
+  .hint{margin:8px 0 0;font-size:10px;color:#6f7a8d;line-height:1.6}
+  .modal-note{margin:0;font-size:10px;color:#6f7a8d;line-height:1.6}
+  .modal-foot{
+    position:sticky;bottom:0;
+    display:flex;justify-content:flex-end;gap:8px;
+    padding:12px 18px;
+    border-top:1px solid var(--line);
+    background:#0f1420;
+  }
+
+  .set-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .set-label{font-size:11.5px;color:#aab4c6}
+  .set-op{font-size:10.5px;color:#7d889b}
+  .stepper{
+    display:flex;align-items:center;
+    height:36px;border-radius:10px;overflow:hidden;
+    background:rgba(0,0,0,.3);border:1px solid var(--line);
+  }
+  .step{
+    width:34px;height:100%;border:0;background:transparent;
+    color:#9aa5b8;font-family:inherit;font-size:17px;line-height:1;cursor:pointer;
+    touch-action:manipulation;
+  }
+  .step:hover{background:rgba(255,255,255,.06);color:#fff}
+  .step:disabled{opacity:.3;cursor:default}
+  .stepper input{
+    width:64px;height:100%;border:0;outline:none;background:transparent;
+    color:var(--text);text-align:center;font-family:inherit;font-size:14px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .face-presets{display:flex;gap:5px;flex-wrap:wrap}
+  .face-presets button{
+    height:30px;min-width:38px;padding:0 8px;
+    border-radius:8px;border:1px solid var(--line);
+    background:rgba(255,255,255,.035);color:#a6b1c4;
+    font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;
+  }
+  .face-presets button:hover{color:#fff;border-color:rgba(255,255,255,.18)}
+  .face-presets button.active{color:#12161f;background:linear-gradient(180deg,#ffd97e,#f0b53c);border-color:transparent}
+  .face-presets button:disabled{opacity:.4;cursor:default}
+  .mode-switch{
+    display:flex;gap:4px;
+    margin-top:8px;padding:4px;
+    border-radius:10px;
+    background:rgba(0,0,0,.25);
+    border:1px solid var(--line);
+  }
+  .mode-switch button{
+    flex:1;height:32px;
+    border:1px solid transparent;border-radius:7px;
+    background:transparent;color:#9aa5b8;
+    font-family:inherit;font-size:11.5px;font-weight:600;
+    cursor:pointer;transition:all .15s ease;
+  }
+  .mode-switch button:hover{background:rgba(255,255,255,.06);color:#fff}
+  .mode-switch button.active{
+    color:#12161f;
+    background:linear-gradient(180deg,#ffd97e,#f0b53c);
+    border-color:transparent;
+  }
+  .pct-sign{font-size:10.5px;color:#7d889b}
+  .tier-input{
+    width:58px;height:32px;border-radius:8px;
+    border:1px solid var(--line);background:rgba(0,0,0,.28);
+    color:var(--text);text-align:center;
+    font-family:inherit;font-size:12px;font-weight:700;
+    font-variant-numeric:tabular-nums;outline:none;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .tier-input:focus{border-color:rgba(245,196,81,.4)}
+  .tier-input::-webkit-outer-spin-button,
+  .tier-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .danger-btn{
+    border:1px solid rgba(248,113,113,.3);
+    background:rgba(127,29,29,.22);
+    color:#fca5a5;
+  }
+  .danger-btn:hover{background:rgba(127,29,29,.34)}
+
+  .tier-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .tier-list span{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px}
+
+  .step-list{margin:0;padding-left:18px;color:#9aa5b8;font-size:11.5px;line-height:1.8}
+  .step-list li::marker{color:var(--gold)}
+
+  @media (max-width:560px){
+    body{padding:16px 10px}
+    .app{padding:20px 15px 18px;border-radius:20px}
+    .sides{grid-template-columns:1fr}
+    .side-value{font-size:50px}
+    .th-num{font-size:38px;width:92px;height:46px}
+    .battle-name{font-size:18px}
+    .war-verdict{font-size:20px}
+    .war-side strong{font-size:26px}
+    .threshold{flex-wrap:wrap}
+    .th-right{margin-left:0;width:100%;align-items:flex-start}
+    .th-hint{text-align:left}
+    .zone-config{gap:6px 8px}
+    .zc-hint{display:none}
+    .z-badge{display:none}
+    .actions{justify-content:stretch}
+    .actions button{flex:1}
+    .log-res{margin-left:0;width:100%}
+    .modal{padding:10px}
+    .modal-card{max-height:90vh;border-radius:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🎲</div>
+      <div>
+        <h1>骰局 <span class="tag">跑团</span></h1>
+        <p class="sub">两家对投 · 随机判定值 · 七档成败</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="规则说明" title="规则说明">?</button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="设置" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <nav class="zones" id="zones" aria-label="功能区"></nav>
+
+  <section class="zone-panel" id="zonePanel">
+    <div class="zone-head">
+      <div class="z-icon" id="zoneIcon">⚔️</div>
+      <div class="z-text">
+        <h2 id="zoneTitle">战争</h2>
+        <p class="z-desc" id="zoneDesc">战役推进 · 双方对投 · 系列胜负</p>
+      </div>
+      <span class="z-badge">功能区</span>
+    </div>
+
+    <div class="zone-config">
+      <span class="zc-label">本区骰面</span>
+      <div class="mini-stepper">
+        <button class="mini-step" id="zoneFacesMinus" type="button" aria-label="减少本区骰面">−</button>
+        <input class="mini-input zone-faces-input" id="zoneFacesInput" type="number" inputmode="numeric" min="4" max="9999" value="20" aria-label="本区骰子面数">
+        <button class="mini-step" id="zoneFacesPlus" type="button" aria-label="增加本区骰面">+</button>
+      </div>
+      <div class="face-presets zone-presets" id="zonePresets">
+        <button type="button" data-faces="6">d6</button>
+        <button type="button" data-faces="10">d10</button>
+        <button type="button" data-faces="12">d12</button>
+        <button type="button" data-faces="20" class="active">d20</button>
+        <button type="button" data-faces="100">d100</button>
+      </div>
+      <span class="zc-hint" id="zoneFacesHint">影响本区判定值范围与投掷</span>
+    </div>
+
+    <div class="battle-head" id="battleHead">
+      <span class="battle-label">当前战役</span>
+      <h2 class="battle-name" id="battleName">第 1 次战役</h2>
+      <p class="battle-sub" id="battleSub">第 1 次战斗 · 输入双方名字后自动命名</p>
+    </div>
+
+    <div class="event-row" id="eventRow" hidden>
+      <label for="eventName">本次事件</label>
+      <input id="eventName" type="text" maxlength="40" autocomplete="off" placeholder="给这次判定起个名字">
+    </div>
+
+    <div class="threshold">
+      <div class="th-left">
+        <span class="th-label">判定值</span>
+        <span class="th-range" id="thresholdRange">可手动修改 · 1 – 19</span>
+      </div>
+      <input class="th-num" id="thresholdInput" type="number" inputmode="numeric" min="1" max="19" value="1" aria-label="判定值，可手动修改">
+      <div class="th-right">
+        <button class="mini-btn" id="rerollTh" type="button">随机</button>
+        <span class="th-hint" id="thHint">低于失败 · 等于无事发生 · 高于成功</span>
+      </div>
+    </div>
+
+    <div class="sides">
+      <div class="side side-a" id="sideA">
+        <div class="side-head">
+          <span class="side-dot"></span>
+          <input class="side-name" id="nameA" type="text" maxlength="12" value="" placeholder="我方" autocomplete="off" aria-label="我方名字">
+        </div>
+        <div class="side-base" id="baseRowA">
+          <span class="sb-label">基础</span>
+          <div class="mini-stepper">
+            <button class="mini-step" id="baseMinusA" type="button" aria-label="我方基础值减一">−</button>
+            <input class="mini-input" id="baseInputA" type="number" inputmode="numeric" min="-9999" max="9999" value="0" aria-label="我方基础值">
+            <button class="mini-step" id="basePlusA" type="button" aria-label="我方基础值加一">+</button>
+          </div>
+        </div>
+        <div class="side-value dim" id="valueA">?</div>
+        <div class="side-detail" id="detailA">等待投掷</div>
+        <div class="side-tier" id="tierA" hidden>大成功</div>
+        <button class="side-btn" id="rollA" type="button">投掷</button>
+      </div>
+      <div class="side side-b" id="sideB">
+        <div class="side-head">
+          <span class="side-dot"></span>
+          <input class="side-name" id="nameB" type="text" maxlength="12" value="" placeholder="对方" autocomplete="off" aria-label="对方名字">
+        </div>
+        <div class="side-base" id="baseRowB">
+          <span class="sb-label">基础</span>
+          <div class="mini-stepper">
+            <button class="mini-step" id="baseMinusB" type="button" aria-label="对方基础值减一">−</button>
+            <input class="mini-input" id="baseInputB" type="number" inputmode="numeric" min="-9999" max="9999" value="0" aria-label="对方基础值">
+            <button class="mini-step" id="basePlusB" type="button" aria-label="对方基础值加一">+</button>
+          </div>
+        </div>
+        <div class="side-value dim" id="valueB">?</div>
+        <div class="side-detail" id="detailB">等待投掷</div>
+        <div class="side-tier" id="tierB" hidden>大成功</div>
+        <button class="side-btn" id="rollB" type="button">投掷</button>
+      </div>
+    </div>
+
+    <div class="compare waiting" id="compare" aria-live="polite">
+      <span class="cmp-icon" id="cmpIcon">⚖️</span>
+      <div class="cmp-main">
+        <h3 class="cmp-title" id="cmpTitle">双方各投一次</h3>
+        <p class="cmp-sub" id="cmpSub">总点数 = 骰面 + 基础值，再与判定值比较。</p>
+      </div>
+    </div>
+
+    <section class="war-board" id="warBoard">
+      <div class="war-head">
+        <h3>战役记分</h3>
+        <span class="war-count" id="warCount">0 场</span>
+      </div>
+      <div class="war-score">
+        <div class="war-side war-a">
+          <span class="ws-name" id="warNameA">我方</span>
+          <strong id="warScoreA">0.0</strong>
+          <span class="ws-sub" id="warWinsA">0 胜</span>
+        </div>
+        <div class="war-colon">:</div>
+        <div class="war-side war-b">
+          <span class="ws-name" id="warNameB">对方</span>
+          <strong id="warScoreB">0.0</strong>
+          <span class="ws-sub" id="warWinsB">0 胜</span>
+        </div>
+      </div>
+      <div class="war-verdict" id="warVerdict">等待第一场战斗</div>
+      <p class="war-sub" id="warSub">双方投掷后自动记录，直接进入下一场</p>
+      <div class="war-history" id="warHistory"></div>
+    </section>
+
+    <div class="actions">
+      <button class="ghost-btn" id="rerollEvent" type="button" disabled>重掷本场</button>
+      <button class="primary-btn" id="newEvent" type="button" disabled>新战役</button>
+    </div>
+  </section>
+
+  <section class="log" id="logSection" hidden>
+    <div class="log-head">
+      <h3>判定记录</h3>
+      <span class="log-count" id="logCount"></span>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="log-empty">还没有判定记录</div>
+    </div>
+  </section>
+
+  <p class="footer">骰局 v2.4 · 判定结果仅供叙事参考，最终由主持人裁定 · 数据保存在本机</p>
+</main>
+
+<!-- 设置 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="modal-head">
+      <h3>设置</h3>
+      <button class="modal-close" id="closeSettings" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" style="margin:0">骰子面数已移到每个功能区顶部，可按分区单独设置。</p>
+
+      <section class="modal-section">
+        <h4>差值判定模式</h4>
+        <div class="mode-switch" id="judgeModeSwitch">
+          <button type="button" data-mode="numeric">数值</button>
+          <button type="button" data-mode="percent">百分比</button>
+        </div>
+        <p class="hint">数值：差值 1 / 2 / 3+；百分比：差值 ÷ 骰面 × 100%。改模式会清空当前投掷，已记录战役 / 事件保留。</p>
+      </section>
+
+      <section class="modal-section">
+        <h4>七档分界</h4>
+        <div id="numericRules">
+          <div class="set-row">
+            <span class="set-label">小成功 / 小失败</span>
+            <span class="set-op">差值 ≤</span>
+            <input class="tier-input" id="minorInput" type="number" inputmode="numeric" min="0" max="998" value="1">
+          </div>
+          <div class="set-row">
+            <span class="set-label">成功 / 失败</span>
+            <span class="set-op">差值 ≤</span>
+            <input class="tier-input" id="normalInput" type="number" inputmode="numeric" min="0" max="999" value="2">
+          </div>
+        </div>
+        <div id="percentRules" hidden>
+          <div class="set-row">
+            <span class="set-label">小成功 / 小失败</span>
+            <span class="set-op">差值 ≤</span>
+            <input class="tier-input" id="minorPctInput" type="number" inputmode="numeric" min="0" max="100" value="5">
+            <span class="pct-sign">%</span>
+          </div>
+          <div class="set-row">
+            <span class="set-label">成功 / 失败</span>
+            <span class="set-op">差值 ≤</span>
+            <input class="tier-input" id="normalPctInput" type="number" inputmode="numeric" min="0" max="100" value="10">
+            <span class="pct-sign">%</span>
+          </div>
+        </div>
+        <p class="hint">差值为 0 → 无事发生；超过中档 → 大成功 / 大失败。数值默认 1 / 2；百分比默认 5% / 10%。改分界会清空当前投掷，已记录战役 / 事件保留。</p>
+      </section>
+
+      <section class="modal-section">
+        <h4>数据</h4>
+        <button class="danger-btn" id="clearAllBtn" type="button">清空事件判定记录</button>
+        <p class="hint">双方名字、基础值、分区骰面和事件记录会保存在本机；战役记录用战争区的「新战役」清空。</p>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button class="primary-btn" id="doneSettings" type="button">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 规则说明 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="规则说明">
+    <div class="modal-head">
+      <h3>判定规则</h3>
+      <button class="modal-close" id="closeHelp" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <section class="modal-section">
+        <h4>一、骰面与判定值</h4>
+        <p>每个功能区顶部可以单独设置骰面 N（4 ~ 9999）。判定值 T 在 1 ~ N-1 之间随机；也可以直接点判定值手动输入。</p>
+        <p>开投前可以点“随机”或直接改数字；一旦有一方投掷，本场判定值锁定。</p>
+      </section>
+      <section class="modal-section">
+        <h4>二、基础值</h4>
+        <p>我方 / 对方卡片上各有独立的「基础」加减（−9999 ~ 9999）。</p>
+        <p>双方基础值各一份，战争和事件共用；在该方投掷前可以改。</p>
+        <p>计算时：<b>总点数 = 骰面 + 基础值</b>；该方投出后基础值锁定。</p>
+      </section>
+      <section class="modal-section">
+        <h4>三、两种差值判定模式</h4>
+        <p><b>数值模式：</b>差值 D 的绝对值 1 为小，2 为中，3 及以上为大（可在设置改）。</p>
+        <p><b>百分比模式：</b>|D| ÷ 骰面 × 100%；默认 ≤5% 为小，≤10% 为中，更大为大（可在设置改）。</p>
+        <p>差值 D = 总点数 − 判定值；D 为 0 永远是「无事发生」。</p>
+        <div class="tier-list">
+          <span class="tier-bigfail">大失败</span>
+          <span class="tier-fail">失败</span>
+          <span class="tier-smallfail">小失败</span>
+          <span class="tier-nothing">无事发生</span>
+          <span class="tier-smallsuccess">小成功</span>
+          <span class="tier-success">成功</span>
+          <span class="tier-bigsuccess">大成功</span>
+        </div>
+      </section>
+      <section class="modal-section">
+        <h4>四、战争模式</h4>
+        <p>一场战役包含多场战斗。初始是「第 1 次战役 / 第 1 次战斗」。</p>
+        <p>输入双方名字后，战役标题自动变成「第 N 次 A 和 B 的战役」；当前是第几次战斗显示在标题下方。</p>
+        <p>双方各投一次。第二方投完后会自动记录本场，但两边结果会留在卡片上，方便查看。</p>
+        <p>看够后点任意一边的「下一场投掷」，才会清空两边并开始下一场；不需要点「新战役」。</p>
+        <p>每场积分：大成功 +1.5，成功 +1，小成功 +0.5，无事发生 0；失败取相反数。本场积分高者赢下该场。</p>
+        <p>战役赢家先比胜场，胜场相同再比累计积分。</p>
+        <p>“重掷本场”只清空当前未完成的一边，不记录，适合点错时使用。</p>
+        <p>「新战役」是开始下一场战役（第 N+1 次），会清空当前战役的记分和战斗历史，需要点两次确认。</p>
+      </section>
+      <section class="modal-section">
+        <h4>五、事件模式</h4>
+        <p>事件名完全手动，初始为空。填好名字、判定值后双方各投一次。</p>
+        <p>「新事件」会清空事件名、判定值和双方结果，开始下一次事件。</p>
+      </section>
+      <section class="modal-section">
+        <h4>六、使用流程</h4>
+        <ol class="step-list">
+          <li>选择「战争」或「事件」</li>
+          <li>设置本区骰面，改双方名字和基础值</li>
+          <li>判定值随机生成或手动输入</li>
+          <li>两家各点一次“投掷”</li>
+          <li>战争：双方投完自动记录，结果留在卡片；点“下一场投掷”继续；要重新开一场战役则点“新战役”。事件：点“新事件”开始下一次</li>
+        </ol>
+      </section>
+      <p class="modal-note">判定结果只是叙事参考，最终由主持人裁定。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="primary-btn" id="doneHelp" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+(function () {
+  "use strict";
+
+  var ZONES = [
+    { id: "war", name: "战争", icon: "⚔️", color: "#fb7185", soft: "rgba(251,113,133,.11)", border: "rgba(251,113,133,.36)", desc: "战役推进 · 双方对投 · 系列胜负" },
+    { id: "event", name: "事件", icon: "🌪️", color: "#fdba74", soft: "rgba(253,186,116,.1)", border: "rgba(253,186,116,.32)", desc: "突发事件 · 自定义命名" }
+  ];
+
+  var TIERS = {
+    bigFail: { label: "大失败", rank: -3, cls: "tier-bigfail" },
+    fail: { label: "失败", rank: -2, cls: "tier-fail" },
+    smallFail: { label: "小失败", rank: -1, cls: "tier-smallfail" },
+    nothing: { label: "无事发生", rank: 0, cls: "tier-nothing" },
+    smallSuccess: { label: "小成功", rank: 1, cls: "tier-smallsuccess" },
+    success: { label: "成功", rank: 2, cls: "tier-success" },
+    bigSuccess: { label: "大成功", rank: 3, cls: "tier-bigsuccess" }
+  };
+
+  var STORE_KEY = "dice-court-v2";
+  var SCHEMA_VERSION = 6;
+  var MIN_FACES = 4;
+  var MAX_FACES = 9999;
+  var DEFAULT_FACES = 20;
+  var MIN_BASE = -9999;
+  var MAX_BASE = 9999;
+  var MAX_HISTORY = 60;
+  var MAX_BATTLES = 50;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var randInt = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
+  function signed(n) {
+    n = Math.round(n);
+    if (n > 0) return "+" + n;
+    if (n < 0) return "−" + Math.abs(n);
+    return "0";
+  }
+
+  function tierPoints(t) {
+    var map = {
+      bigSuccess: 1.5,
+      success: 1,
+      smallSuccess: 0.5,
+      nothing: 0,
+      smallFail: -0.5,
+      fail: -1,
+      bigFail: -1.5
+    };
+    return map[t] || 0;
+  }
+
+  function fmtPts(n) { return n.toFixed(1); }
+
+  function signedPts(n) {
+    return (n > 0 ? "+" : "") + n.toFixed(1);
+  }
+
+  function tierFor(diff, faces, rules) {
+    rules = rules || state;
+    if (diff === 0) return "nothing";
+    var mag = Math.abs(diff);
+    var level;
+    if (rules.judgeMode === "percent") {
+      var pct = faces > 0 ? (mag / faces) * 100 : 100;
+      level = pct <= rules.minorPct ? 1 : (pct <= rules.normalPct ? 2 : 3);
+    } else {
+      level = mag <= rules.minorMax ? 1 : (mag <= rules.normalMax ? 2 : 3);
+    }
+    if (diff > 0) return ["", "smallSuccess", "success", "bigSuccess"][level];
+    return ["", "smallFail", "fail", "bigFail"][level];
+  }
+
+  function randThreshold(faces) {
+    var max = faces - 1;
+    if (max < 1) max = 1;
+    return randInt(1, max);
+  }
+
+  function zoneDef(id) {
+    for (var i = 0; i < ZONES.length; i++) {
+      if (ZONES[i].id === id) return ZONES[i];
+    }
+    return ZONES[0];
+  }
+
+  function defaultWar() {
+    return {
+      faces: DEFAULT_FACES,
+      threshold: randThreshold(DEFAULT_FACES),
+      rolls: [null, null],
+      campaignNo: 1,
+      battleNo: 1,
+      recorded: false,
+      scoreA: 0,
+      scoreB: 0,
+      winsA: 0,
+      winsB: 0,
+      battles: []
+    };
+  }
+
+  function defaultEvent() {
+    return {
+      event: "",
+      faces: DEFAULT_FACES,
+      threshold: randThreshold(DEFAULT_FACES),
+      rolls: [null, null]
+    };
+  }
+
+  function defaultState() {
+    return {
+      version: SCHEMA_VERSION,
+      judgeMode: "numeric",
+      minorMax: 1,
+      normalMax: 2,
+      minorPct: 5,
+      normalPct: 10,
+      sides: [{ name: "", base: 0 }, { name: "", base: 0 }],
+      activeZone: "war",
+      zones: {
+        war: defaultWar(),
+        event: defaultEvent()
+      },
+      history: []
+    };
+  }
+
+  function clampInt(v, lo, hi, fallback) {
+    var n = Math.round(Number(v));
+    if (!Number.isFinite(n)) n = fallback;
+    return clamp(n, lo, hi);
+  }
+
+  function loadRolls(srcRolls, faces, threshold, rules) {
+    if (!Array.isArray(srcRolls) || srcRolls.length !== 2) return [null, null];
+    return srcRolls.map(function (r) {
+      if (!r || !Number.isFinite(Number(r.raw != null ? r.raw : r.value))) return null;
+      var raw = Math.round(Number(r.raw != null ? r.raw : r.value));
+      if (raw < 1 || raw > faces) return null;
+      var base = Number.isFinite(Number(r.base))
+        ? clamp(Math.round(Number(r.base)), MIN_BASE, MAX_BASE)
+        : 0;
+      var total = raw + base;
+      var margin = total - threshold;
+      return { raw: raw, base: base, total: total, margin: margin, tier: tierFor(margin, faces, rules) };
+    });
+  }
+
+  function normalizeBattles(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    list.forEach(function (b) {
+      if (!b || !TIERS[b.aTier] || !TIERS[b.bTier]) return;
+      var no = clampInt(b.no, 1, 999999, 1);
+      var aPts = tierPoints(b.aTier);
+      var bPts = tierPoints(b.bTier);
+      var winner = aPts > bPts ? 0 : (aPts < bPts ? 1 : -1);
+      out.push({
+        no: no,
+        campaignNo: clampInt(b.campaignNo, 1, 999999, 1),
+        name: typeof b.name === "string" ? b.name.slice(0, 60) : ("第 " + no + " 次战斗"),
+        aName: typeof b.aName === "string" ? b.aName.slice(0, 12) : "我方",
+        bName: typeof b.bName === "string" ? b.bName.slice(0, 12) : "对方",
+        aTier: b.aTier,
+        bTier: b.bTier,
+        aTotal: Number.isFinite(Number(b.aTotal)) ? Math.round(Number(b.aTotal)) : 0,
+        bTotal: Number.isFinite(Number(b.bTotal)) ? Math.round(Number(b.bTotal)) : 0,
+        aPts: aPts,
+        bPts: bPts,
+        winner: winner,
+        mode: b.mode === "percent" ? "percent" : "numeric",
+        ts: Number(b.ts) || 0
+      });
+    });
+    out.sort(function (a, b) { return b.no - a.no; });
+    return out.slice(0, MAX_BATTLES);
+  }
+
+  function loadState() {
+    var raw = null;
+    try {
+      if (window.NativeStore && typeof window.NativeStore.load === "function") raw = window.NativeStore.load();
+      if (!raw) raw = window.localStorage.getItem(STORE_KEY);
+    } catch (e) { raw = null; }
+    if (!raw) return null;
+
+    try {
+      var data = JSON.parse(raw);
+      if (!data || [2, 3, 4, 5, 6].indexOf(data.version) === -1) return null;
+
+      var isV6 = data.version === 6;
+      var isV5Plus = data.version === 5 || isV6;
+      var isV4Plus = data.version === 4 || isV5Plus;
+      var globalFaces = clampInt(data.faces, MIN_FACES, MAX_FACES, DEFAULT_FACES);
+      var s = defaultState();
+
+      s.judgeMode = isV4Plus && (data.judgeMode === "percent" || data.judgeMode === "numeric")
+        ? data.judgeMode
+        : "numeric";
+      s.minorMax = clampInt(data.minorMax, 0, 998, 1);
+      s.normalMax = clampInt(data.normalMax, s.minorMax + 1, 999, s.minorMax + 1);
+      s.minorPct = clampInt(data.minorPct, 0, 99, 5);
+      s.normalPct = clampInt(data.normalPct, s.minorPct + 1, 100, s.minorPct + 1);
+
+      if (Array.isArray(data.sides)) {
+        for (var i = 0; i < 2; i++) {
+          var sd = data.sides[i];
+          if (!sd || typeof sd !== "object") continue;
+          var nm = typeof sd.name === "string" ? sd.name.slice(0, 12) : "";
+          if (!isV4Plus && (nm === "我方" || nm === "对方")) nm = "";
+          s.sides[i].name = nm;
+          if (Number.isFinite(Number(sd.base))) {
+            s.sides[i].base = clamp(Math.round(Number(sd.base)), MIN_BASE, MAX_BASE);
+          }
+        }
+      }
+
+      s.activeZone = data.activeZone === "event" ? "event" : "war";
+
+      var oldWar = data.zones && data.zones.war;
+      var w = s.zones.war;
+      if (isV4Plus) {
+        w.faces = clampInt(oldWar && oldWar.faces, MIN_FACES, MAX_FACES, DEFAULT_FACES);
+      } else if (oldWar && Number.isFinite(Number(oldWar.faces))) {
+        w.faces = clampInt(oldWar.faces, MIN_FACES, MAX_FACES, globalFaces);
+      } else {
+        w.faces = globalFaces;
+      }
+
+      var wth = Math.round(Number(oldWar && oldWar.threshold));
+      if (Number.isFinite(wth) && wth >= 1 && wth <= w.faces - 1) w.threshold = wth;
+      else w.threshold = randThreshold(w.faces);
+
+      if (isV4Plus && oldWar) {
+        w.rolls = loadRolls(oldWar.rolls, w.faces, w.threshold, s);
+        w.campaignNo = isV5Plus ? clampInt(oldWar.campaignNo, 1, 999999, 1) : 1;
+        w.battleNo = clampInt(oldWar.battleNo, 1, 999999, 1);
+        w.battles = normalizeBattles(oldWar.battles);
+        w.recorded = isV6 ? !!oldWar.recorded : false;
+      } else {
+        w.rolls = [null, null];
+        w.campaignNo = 1;
+        w.battleNo = 1;
+        w.battles = [];
+        w.recorded = false;
+      }
+
+      if (w.rolls[0] && w.rolls[1]) {
+        var existingBattle = w.battles.some(function (b) {
+          return b.no === w.battleNo &&
+            b.aTotal === w.rolls[0].total &&
+            b.bTotal === w.rolls[1].total &&
+            b.aTier === w.rolls[0].tier &&
+            b.bTier === w.rolls[1].tier;
+        });
+
+        if (!existingBattle) {
+          var aRoll = w.rolls[0];
+          var bRoll = w.rolls[1];
+          var aPts = tierPoints(aRoll.tier);
+          var bPts = tierPoints(bRoll.tier);
+          var winner = aPts > bPts ? 0 : (aPts < bPts ? 1 : -1);
+          var aName = (s.sides[0].name || "").trim() || "我方";
+          var bName = (s.sides[1].name || "").trim() || "对方";
+          w.battles.unshift({
+            no: w.battleNo,
+            campaignNo: w.campaignNo || 1,
+            name: "第 " + w.battleNo + " 次战斗",
+            aName: aName,
+            bName: bName,
+            aTier: aRoll.tier,
+            bTier: bRoll.tier,
+            aTotal: aRoll.total,
+            bTotal: bRoll.total,
+            aPts: aPts,
+            bPts: bPts,
+            winner: winner,
+            mode: s.judgeMode,
+            ts: 0
+          });
+          if (w.battles.length > MAX_BATTLES) w.battles.pop();
+        }
+        w.recorded = true;
+      } else {
+        w.recorded = false;
+      }
+
+      var sa = 0, sb = 0, wa = 0, wb = 0, maxNo = 0;
+      w.battles.forEach(function (b) {
+        sa += b.aPts;
+        sb += b.bPts;
+        if (b.winner === 0) wa++;
+        else if (b.winner === 1) wb++;
+        if (b.no > maxNo) maxNo = b.no;
+      });
+      w.scoreA = sa;
+      w.scoreB = sb;
+      w.winsA = wa;
+      w.winsB = wb;
+      w.battleNo = w.recorded
+        ? Math.max(1, w.battleNo, maxNo)
+        : Math.max(1, w.battleNo, maxNo + 1);
+
+      var oldEvent = data.zones && data.zones.event;
+      var ev = s.zones.event;
+      if (isV4Plus) {
+        ev.faces = clampInt(oldEvent && oldEvent.faces, MIN_FACES, MAX_FACES, DEFAULT_FACES);
+      } else if (oldEvent && Number.isFinite(Number(oldEvent.faces))) {
+        ev.faces = clampInt(oldEvent.faces, MIN_FACES, MAX_FACES, globalFaces);
+      } else {
+        ev.faces = globalFaces;
+      }
+
+      if (oldEvent && typeof oldEvent.event === "string") ev.event = oldEvent.event.slice(0, 40);
+
+      var eth = Math.round(Number(oldEvent && oldEvent.threshold));
+      if (Number.isFinite(eth) && eth >= 1 && eth <= ev.faces - 1) ev.threshold = eth;
+      else ev.threshold = randThreshold(ev.faces);
+
+      if (isV4Plus && oldEvent) {
+        ev.rolls = loadRolls(oldEvent.rolls, ev.faces, ev.threshold, s);
+      } else {
+        ev.rolls = [null, null];
+      }
+
+      if (Array.isArray(data.history)) {
+        s.history = data.history.filter(function (h) {
+          if (!h || typeof h !== "object" || h.zone !== "event") return false;
+          if (!Array.isArray(h.sides) || h.sides.length !== 2) return false;
+          if (!h.result || typeof h.result.label !== "string") return false;
+          return h.sides.every(function (x) {
+            return x && TIERS[x.tier] && Number.isFinite(Number(x.raw != null ? x.raw : x.value));
+          });
+        }).map(function (h) {
+          var hFaces = clampInt(h.faces, MIN_FACES, MAX_FACES, DEFAULT_FACES);
+          var hThreshold = Number.isFinite(Number(h.threshold)) ? Math.round(Number(h.threshold)) : 0;
+          var sides = h.sides.map(function (x, idx) {
+            var rawVal = Math.round(Number(x.raw != null ? x.raw : x.value));
+            var base = Number.isFinite(Number(x.base)) ? Math.round(Number(x.base)) : 0;
+            var total = Number.isFinite(Number(x.total)) ? Math.round(Number(x.total)) : rawVal + base;
+            var margin = Number.isFinite(Number(x.margin))
+              ? Math.round(Number(x.margin))
+              : total - hThreshold;
+            return {
+              name: typeof x.name === "string" ? x.name.slice(0, 12) : (idx === 0 ? "我方" : "对方"),
+              raw: rawVal,
+              base: base,
+              total: total,
+              margin: margin,
+              tier: x.tier
+            };
+          });
+          var side = Number(h.result.side);
+          if (side !== 0 && side !== 1 && side !== -1) side = -1;
+          return {
+            ts: Number(h.ts) || 0,
+            zone: "event",
+            event: typeof h.event === "string" ? h.event.slice(0, 40) : "未命名事件",
+            threshold: hThreshold,
+            faces: hFaces,
+            mode: h.mode === "percent" ? "percent" : "numeric",
+            sides: sides,
+            result: { diff: Number(h.result.diff) || 0, side: side, label: h.result.label }
+          };
+        }).slice(0, MAX_HISTORY);
+      }
+
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var loaded = loadState();
+  var state = loaded || defaultState();
+  state.rolling = false;
+
+  var saveTimer = null;
+
+  function flushSave() {
+    var json;
+    try { json = JSON.stringify(state); } catch (e) { return; }
+    try {
+      if (window.NativeStore && typeof window.NativeStore.save === "function") {
+        window.NativeStore.save(json);
+      }
+    } catch (e) {}
+    try { window.localStorage.setItem(STORE_KEY, json); } catch (e) {}
+  }
+
+  function saveState() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 120);
+  }
+
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) flushSave();
+  });
+
+  function nameOf(i) {
+    var n = state.sides[i] && state.sides[i].name ? state.sides[i].name.trim() : "";
+    return n || (i === 0 ? "我方" : "对方");
+  }
+
+  function zoneState() {
+    return state.zones[state.activeZone];
+  }
+
+  function isWar() {
+    return state.activeZone === "war";
+  }
+
+  function campaignTitle(zone) {
+    var no = zone.campaignNo || 1;
+    var a = state.sides[0].name.trim();
+    var b = state.sides[1].name.trim();
+    if (a && b) {
+      return "第 " + no + " 次 " + a + " 和 " + b + " 的战役";
+    }
+    return "第 " + no + " 次战役";
+  }
+
+  function battleSub(zone) {
+    var no = zone.battleNo || 1;
+    var a = state.sides[0].name.trim();
+    var b = state.sides[1].name.trim();
+    var text = "第 " + no + " 次战斗";
+    if (zone.recorded) return text + " · 已记录，点「下一场投掷」开始下一场";
+    if (a && b) return text + " · 双方投掷后自动记录";
+    if (a || b) return text + " · 再输入另一个名字即可自动命名";
+    return text + " · 输入双方名字后自动命名";
+  }
+
+  function comparison(zone) {
+    if (!zone.rolls[0] || !zone.rolls[1]) return null;
+    var a = TIERS[zone.rolls[0].tier];
+    var b = TIERS[zone.rolls[1].tier];
+    var diff = a.rank - b.rank;
+    var mag = Math.abs(diff);
+    var label = mag >= 3 ? "压倒性优势" : (mag === 2 ? "明显优势" : (mag === 1 ? "略占上风" : "势均力敌"));
+    return {
+      diff: diff,
+      side: diff > 0 ? 0 : (diff < 0 ? 1 : -1),
+      label: label,
+      a: a,
+      b: b
+    };
+  }
+
+  var el = {
+    zones: $("zones"),
+    panel: $("zonePanel"),
+    zoneIcon: $("zoneIcon"),
+    zoneTitle: $("zoneTitle"),
+    zoneDesc: $("zoneDesc"),
+    battleHead: $("battleHead"),
+    battleName: $("battleName"),
+    battleSub: $("battleSub"),
+    eventRow: $("eventRow"),
+    event: $("eventName"),
+    zoneFacesMinus: $("zoneFacesMinus"),
+    zoneFacesInput: $("zoneFacesInput"),
+    zoneFacesPlus: $("zoneFacesPlus"),
+    zonePresets: $("zonePresets"),
+    zoneFacesHint: $("zoneFacesHint"),
+    thresholdInput: $("thresholdInput"),
+    thresholdRange: $("thresholdRange"),
+    thHint: $("thHint"),
+    rerollTh: $("rerollTh"),
+    nameA: $("nameA"),
+    nameB: $("nameB"),
+    baseRowA: $("baseRowA"),
+    baseRowB: $("baseRowB"),
+    baseInputA: $("baseInputA"),
+    baseInputB: $("baseInputB"),
+    baseMinusA: $("baseMinusA"),
+    baseMinusB: $("baseMinusB"),
+    basePlusA: $("basePlusA"),
+    basePlusB: $("basePlusB"),
+    valueA: $("valueA"),
+    valueB: $("valueB"),
+    detailA: $("detailA"),
+    detailB: $("detailB"),
+    tierA: $("tierA"),
+    tierB: $("tierB"),
+    rollA: $("rollA"),
+    rollB: $("rollB"),
+    sideA: $("sideA"),
+    sideB: $("sideB"),
+    compare: $("compare"),
+    cmpIcon: $("cmpIcon"),
+    cmpTitle: $("cmpTitle"),
+    cmpSub: $("cmpSub"),
+    rerollEvent: $("rerollEvent"),
+    newEvent: $("newEvent"),
+    warBoard: $("warBoard"),
+    warCount: $("warCount"),
+    warNameA: $("warNameA"),
+    warNameB: $("warNameB"),
+    warScoreA: $("warScoreA"),
+    warScoreB: $("warScoreB"),
+    warWinsA: $("warWinsA"),
+    warWinsB: $("warWinsB"),
+    warVerdict: $("warVerdict"),
+    warSub: $("warSub"),
+    warHistory: $("warHistory"),
+    logSection: $("logSection"),
+    logList: $("logList"),
+    logCount: $("logCount"),
+    settingsBtn: $("settingsBtn"),
+    helpBtn: $("helpBtn"),
+    settingsModal: $("settingsModal"),
+    helpModal: $("helpModal"),
+    closeSettings: $("closeSettings"),
+    closeHelp: $("closeHelp"),
+    doneSettings: $("doneSettings"),
+    doneHelp: $("doneHelp"),
+    judgeModeSwitch: $("judgeModeSwitch"),
+    numericRules: $("numericRules"),
+    percentRules: $("percentRules"),
+    minorInput: $("minorInput"),
+    normalInput: $("normalInput"),
+    minorPctInput: $("minorPctInput"),
+    normalPctInput: $("normalPctInput"),
+    clearAllBtn: $("clearAllBtn")
+  };
+
+  function buildTabs() {
+    el.zones.innerHTML = "";
+    ZONES.forEach(function (z) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "zone-tab";
+      b.dataset.zone = z.id;
+      b.style.setProperty("--zc", z.color);
+      b.style.setProperty("--zs", z.soft);
+      b.style.setProperty("--zb", z.border);
+      b.innerHTML = '<span class="zi">' + z.icon + '</span><span class="zn">' + esc(z.name) + "</span>";
+      b.addEventListener("click", function () { switchZone(z.id); });
+      el.zones.appendChild(b);
+    });
+  }
+
+  function updateTabs() {
+    Array.prototype.forEach.call(el.zones.children, function (b) {
+      var on = b.dataset.zone === state.activeZone;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-current", on ? "page" : "false");
+    });
+  }
+
+  function updateZoneFacePresets() {
+    var faces = zoneState().faces;
+    Array.prototype.forEach.call(el.zonePresets.children, function (b) {
+      b.classList.toggle("active", Number(b.dataset.faces) === faces);
+    });
+  }
+
+  function renderBattleHead() {
+    var zone = state.zones.war;
+    el.battleName.textContent = campaignTitle(zone);
+    el.battleSub.textContent = battleSub(zone);
+  }
+
+  function renderWarBoard() {
+    var zone = state.zones.war;
+
+    el.warNameA.textContent = nameOf(0);
+    el.warNameB.textContent = nameOf(1);
+    el.warScoreA.textContent = fmtPts(zone.scoreA);
+    el.warScoreB.textContent = fmtPts(zone.scoreB);
+    el.warWinsA.textContent = zone.winsA + " 胜";
+    el.warWinsB.textContent = zone.winsB + " 胜";
+    el.warCount.textContent = zone.battles.length + " 场";
+
+    var recorded = !!zone.recorded;
+    var inProgress = !!(zone.rolls[0] || zone.rolls[1]) && !recorded;
+    var leader = -1;
+    if (zone.winsA !== zone.winsB) leader = zone.winsA > zone.winsB ? 0 : 1;
+    else if (zone.scoreA !== zone.scoreB) leader = zone.scoreA > zone.scoreB ? 0 : 1;
+
+    if (!zone.battles.length) {
+      el.warVerdict.className = "war-verdict";
+      el.warVerdict.textContent = "等待第一场战斗";
+      el.warSub.textContent = inProgress
+        ? "本场进行中 · 等待另一方投掷"
+        : "双方投掷后自动记录，直接进入下一场";
+    } else {
+      el.warVerdict.className = "war-verdict " + (leader === 0 ? "win-a" : (leader === 1 ? "win-b" : "tie"));
+      el.warVerdict.textContent = leader === -1 ? "势均力敌" : (nameOf(leader) + " 战役赢家");
+      el.warSub.textContent = "胜场 " + nameOf(0) + " " + zone.winsA + " : " + zone.winsB + " " + nameOf(1) +
+        " · 积分 " + fmtPts(zone.scoreA) + " : " + fmtPts(zone.scoreB) +
+        (recorded ? " · 本场已记录" : (inProgress ? " · 本场进行中" : ""));
+    }
+
+    var html = "";
+    zone.battles.forEach(function (b, idx) {
+      var ta = TIERS[b.aTier] || TIERS.nothing;
+      var tb = TIERS[b.bTier] || TIERS.nothing;
+      var wcls = b.winner === 0 ? "" : (b.winner === 1 ? "b" : "tie");
+      var wtext = b.winner === 0 ? (b.aName + " 胜") : (b.winner === 1 ? (b.bName + " 胜") : "平");
+      html += '<div class="war-battle' + (idx === 0 ? " latest" : "") + '">' +
+        '<span class="wb-name">第 ' + b.no + ' 次战斗</span>' +
+        '<span class="wb-a">' + esc(b.aName) + " " + b.aTotal + " " + ta.label + " " + signedPts(b.aPts) + '</span>' +
+        '<span class="wb-vs">vs</span>' +
+        '<span class="wb-b">' + esc(b.bName) + " " + b.bTotal + " " + tb.label + " " + signedPts(b.bPts) + '</span>' +
+        '<span class="wb-win ' + wcls + '">' + esc(wtext) + '</span>' +
+      '</div>';
+    });
+    el.warHistory.innerHTML = html;
+  }
+
+  function renderZone() {
+    var zd = zoneDef(state.activeZone);
+    var zone = zoneState();
+    var war = isWar();
+
+    el.panel.style.setProperty("--zc", zd.color);
+    el.panel.style.setProperty("--zs", zd.soft);
+    el.panel.style.setProperty("--zb", zd.border);
+    el.zoneIcon.textContent = zd.icon;
+    el.zoneTitle.textContent = zd.name;
+    el.zoneDesc.textContent = zd.desc;
+
+    el.battleHead.hidden = !war;
+    el.eventRow.hidden = war;
+    el.warBoard.hidden = !war;
+    el.logSection.hidden = war;
+    el.rerollEvent.hidden = !war;
+    el.newEvent.textContent = war ? "新战役" : "新事件";
+    if (war) resetNewCampaignButton();
+
+    if (!war) {
+      if (document.activeElement !== el.event && el.event.value !== zone.event) {
+        el.event.value = zone.event;
+      }
+    } else {
+      renderBattleHead();
+      renderWarBoard();
+    }
+
+    if (document.activeElement !== el.zoneFacesInput) {
+      el.zoneFacesInput.value = String(zone.faces);
+    }
+    el.zoneFacesInput.min = String(MIN_FACES);
+    el.zoneFacesInput.max = String(MAX_FACES);
+    updateZoneFacePresets();
+
+    el.thresholdInput.min = "1";
+    el.thresholdInput.max = String(zone.faces - 1);
+    if (document.activeElement !== el.thresholdInput) {
+      el.thresholdInput.value = String(zone.threshold);
+    }
+    el.thresholdRange.textContent = "可手动修改 · 1 – " + (zone.faces - 1) +
+      " · " + (state.judgeMode === "percent" ? "百分比" : "数值");
+
+    if (document.activeElement !== el.nameA) el.nameA.value = state.sides[0].name;
+    if (document.activeElement !== el.nameB) el.nameB.value = state.sides[1].name;
+
+    renderSide(0);
+    renderSide(1);
+    renderCompare();
+    updateButtons();
+    updateTabs();
+    renderLog();
+  }
+
+  function breakdown(r) {
+    if (!r.base) return "骰面 " + r.raw;
+    return "骰面 " + r.raw + (r.base > 0 ? " + " : " − ") + Math.abs(r.base) + " = " + r.total;
+  }
+
+  function renderSide(i) {
+    var zone = zoneState();
+    var recorded = isWar() && !!zone.recorded;
+    var r = zone.rolls[i];
+    var valueEl = i === 0 ? el.valueA : el.valueB;
+    var detailEl = i === 0 ? el.detailA : el.detailB;
+    var tierEl = i === 0 ? el.tierA : el.tierB;
+    var btn = i === 0 ? el.rollA : el.rollB;
+    var baseInput = i === 0 ? el.baseInputA : el.baseInputB;
+    var baseMinus = i === 0 ? el.baseMinusA : el.baseMinusB;
+    var basePlus = i === 0 ? el.basePlusA : el.basePlusB;
+    var baseRow = i === 0 ? el.baseRowA : el.baseRowB;
+    var base = r ? r.base : state.sides[i].base;
+
+    if (document.activeElement !== baseInput) baseInput.value = String(base);
+
+    var locked = state.rolling || !!r;
+    baseRow.classList.toggle("locked", locked);
+    baseInput.disabled = locked;
+    baseMinus.disabled = locked || base <= MIN_BASE;
+    basePlus.disabled = locked || base >= MAX_BASE;
+
+    valueEl.textContent = r ? String(r.total) : "?";
+    valueEl.classList.toggle("dim", !r);
+    var len = r ? String(r.total).length : 0;
+    valueEl.dataset.len = len >= 5 ? "5" : (len === 4 ? "4" : "");
+    detailEl.textContent = r ? breakdown(r) : "等待投掷";
+
+    tierEl.hidden = !r;
+    if (r) {
+      tierEl.textContent = TIERS[r.tier].label;
+      tierEl.className = "side-tier " + TIERS[r.tier].cls;
+    } else {
+      tierEl.textContent = "";
+      tierEl.className = "side-tier";
+    }
+
+    btn.textContent = r ? (recorded ? "下一场投掷" : "已投掷") : "投掷";
+    btn.disabled = state.rolling || (!!r && !recorded);
+  }
+
+  function renderCompare() {
+    var zone = zoneState();
+    var a = zone.rolls[0];
+    var b = zone.rolls[1];
+    var c = comparison(zone);
+
+    el.sideA.classList.remove("winner");
+    el.sideB.classList.remove("winner");
+
+    if (!a && !b) {
+      el.compare.className = "compare waiting";
+      el.cmpIcon.textContent = "⚖️";
+      el.cmpTitle.textContent = "双方各投一次";
+      el.cmpSub.textContent = "总点数 = 骰面 + 基础值，再与判定值比较。";
+      return;
+    }
+
+    if (!a || !b) {
+      var rolled = a ? 0 : 1;
+      var other = rolled === 0 ? 1 : 0;
+      var r = zone.rolls[rolled];
+      el.compare.className = "compare waiting";
+      el.cmpIcon.textContent = "⏳";
+      el.cmpTitle.textContent = "等待 " + nameOf(other) + " 投掷…";
+      el.cmpSub.textContent = nameOf(rolled) + " " + r.total + "（" + signed(r.margin) + "） · " + TIERS[r.tier].label;
+      return;
+    }
+
+    el.compare.className = "compare " + (c.side === 0 ? "win-a" : (c.side === 1 ? "win-b" : "tie"));
+    el.cmpIcon.textContent = c.side === -1 ? "⚖️" : "🏆";
+    el.cmpTitle.textContent = c.side === -1 ? "势均力敌" : (nameOf(c.side) + " " + c.label);
+    el.cmpSub.textContent = nameOf(0) + " " + TIERS[a.tier].label + "（档位 " + signed(c.a.rank) + "） · " +
+      nameOf(1) + " " + TIERS[b.tier].label + "（档位 " + signed(c.b.rank) + "）";
+
+    if (c.side === 0) el.sideA.classList.add("winner");
+    if (c.side === 1) el.sideB.classList.add("winner");
+  }
+
+  function updateButtons() {
+    var zone = zoneState();
+    var war = isWar();
+    var any = !!zone.rolls[0] || !!zone.rolls[1];
+    var both = !!(zone.rolls[0] && zone.rolls[1]);
+    var partial = any && !both;
+    var recorded = war && !!zone.recorded;
+    var locked = state.rolling || any;
+
+    el.rollA.disabled = state.rolling || (!!zone.rolls[0] && !recorded);
+    el.rollB.disabled = state.rolling || (!!zone.rolls[1] && !recorded);
+    el.rerollTh.disabled = locked;
+    el.thresholdInput.disabled = locked;
+    el.zoneFacesInput.disabled = locked;
+    el.zoneFacesMinus.disabled = locked || zone.faces <= MIN_FACES;
+    el.zoneFacesPlus.disabled = locked || zone.faces >= MAX_FACES;
+    Array.prototype.forEach.call(el.zonePresets.children, function (b) {
+      b.disabled = locked;
+    });
+
+    if (war) {
+      el.rerollEvent.disabled = state.rolling || !partial;
+      el.newEvent.disabled = state.rolling || (!zone.battles.length && !any);
+      el.newEvent.title = zone.battles.length || any
+        ? "开始新战役；当前战役记录会清空"
+        : "先投一场战斗，再决定是否开新战役";
+    } else {
+      el.rerollEvent.disabled = true;
+      el.newEvent.disabled = state.rolling;
+      el.newEvent.title = "";
+    }
+
+    el.event.disabled = state.rolling;
+    el.nameA.disabled = state.rolling;
+    el.nameB.disabled = state.rolling;
+    el.settingsBtn.disabled = state.rolling;
+
+    el.thHint.textContent = recorded
+      ? "本场已记录 · 点「下一场投掷」开始下一场"
+      : (locked ? "本场已开投 · 判定值锁定" : "低于失败 · 等于无事发生 · 高于成功");
+    el.zoneFacesHint.textContent = recorded
+      ? "本场已记录 · 点「下一场投掷」进入下一场"
+      : (locked ? "已开投 · 先重掷本场" : "影响本区判定值范围与投掷");
+  }
+
+  function logValue(s) {
+    var rawVal = Number.isFinite(Number(s.raw)) ? Math.round(Number(s.raw)) : Math.round(Number(s.value));
+    var base = Number.isFinite(Number(s.base)) ? Math.round(Number(s.base)) : 0;
+    var total = Number.isFinite(Number(s.total)) ? Math.round(Number(s.total)) : rawVal + base;
+    if (!base) return String(total);
+    return total + "（" + rawVal + (base > 0 ? "+" : "−") + Math.abs(base) + "）";
+  }
+
+  function renderLog() {
+    var items = state.history.filter(function (h) { return h.zone === "event"; });
+    el.logCount.textContent = items.length ? items.length + " 条" : "";
+
+    if (!items.length) {
+      el.logList.innerHTML = '<div class="log-empty">还没有判定记录</div>';
+      return;
+    }
+
+    var html = "";
+    items.forEach(function (h) {
+      var a = h.sides[0];
+      var b = h.sides[1];
+      var ta = TIERS[a.tier] || TIERS.nothing;
+      var tb = TIERS[b.tier] || TIERS.nothing;
+      var side = h.result ? h.result.side : -1;
+      var label = h.result && h.result.label ? h.result.label : "势均力敌";
+      var aName = a.name || "我方";
+      var bName = b.name || "对方";
+      var resText = side === -1 ? "势均力敌" : ((side === 0 ? aName : bName) + " " + label);
+      var resCls = side === 0 ? "" : (side === 1 ? "b" : "tie");
+      var when = "";
+      if (h.ts) {
+        var d = new Date(h.ts);
+        when = " · " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+      var thText = Number.isFinite(Number(h.threshold)) ? h.threshold : "?";
+      var facesText = Number.isFinite(Number(h.faces)) ? h.faces : DEFAULT_FACES;
+      var modeText = h.mode === "percent" ? "百分比" : "数值";
+
+      html += '<div class="log-item" style="--zc:#fdba74">' +
+        '<div class="log-line1">' +
+          '<span class="log-zone">🌪️ 事件</span>' +
+          '<span class="log-event">' + esc(h.event || "未命名事件") + "</span>" +
+          '<span class="log-th">判定值 ' + thText + " · d" + facesText + " · " + modeText + when + "</span>" +
+        "</div>" +
+        '<div class="log-line2">' +
+          '<span class="log-side">' + esc(aName) + " <b>" + logValue(a) + '</b> <i class="ltier ' + ta.cls + '">' + ta.label + "</i></span>" +
+          '<span class="log-vs">VS</span>' +
+          '<span class="log-side">' + esc(bName) + " <b>" + logValue(b) + '</b> <i class="ltier ' + tb.cls + '">' + tb.label + "</i></span>" +
+          '<span class="log-res ' + resCls + '">' + esc(resText) + "</span>" +
+        "</div>" +
+      "</div>";
+    });
+
+    el.logList.innerHTML = html;
+  }
+
+  function addHistory(zone) {
+    var c = comparison(zone);
+    if (!c) return;
+
+    var entry = {
+      ts: Date.now(),
+      zone: "event",
+      event: (zone.event || "").trim() || "未命名事件",
+      threshold: zone.threshold,
+      faces: zone.faces,
+      mode: state.judgeMode,
+      sides: [
+        {
+          name: nameOf(0),
+          raw: zone.rolls[0].raw,
+          base: zone.rolls[0].base,
+          total: zone.rolls[0].total,
+          margin: zone.rolls[0].margin,
+          tier: zone.rolls[0].tier
+        },
+        {
+          name: nameOf(1),
+          raw: zone.rolls[1].raw,
+          base: zone.rolls[1].base,
+          total: zone.rolls[1].total,
+          margin: zone.rolls[1].margin,
+          tier: zone.rolls[1].tier
+        }
+      ],
+      result: { diff: c.diff, side: c.side, label: c.label }
+    };
+
+    state.history.unshift(entry);
+    if (state.history.length > MAX_HISTORY) state.history.pop();
+    saveState();
+    renderLog();
+  }
+
+  function recordBattle(zone) {
+    var a = zone.rolls[0];
+    var b = zone.rolls[1];
+    var aPts = tierPoints(a.tier);
+    var bPts = tierPoints(b.tier);
+    var winner = aPts > bPts ? 0 : (aPts < bPts ? 1 : -1);
+
+    zone.battles.unshift({
+      no: zone.battleNo,
+      campaignNo: zone.campaignNo || 1,
+      name: "第 " + zone.battleNo + " 次战斗",
+      aName: nameOf(0),
+      bName: nameOf(1),
+      aTier: a.tier,
+      bTier: b.tier,
+      aTotal: a.total,
+      bTotal: b.total,
+      aPts: aPts,
+      bPts: bPts,
+      winner: winner,
+      mode: state.judgeMode,
+      ts: Date.now()
+    });
+    if (zone.battles.length > MAX_BATTLES) zone.battles.pop();
+
+    zone.scoreA += aPts;
+    zone.scoreB += bPts;
+    if (winner === 0) zone.winsA++;
+    else if (winner === 1) zone.winsB++;
+  }
+
+  function rollSide(i) {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (isWar() && zone.recorded) {
+      beginNextBattle(zone);
+      saveState();
+      renderZone();
+    }
+    if (zone.rolls[i]) return;
+
+    state.rolling = true;
+    resetNewCampaignButton();
+    renderSide(0);
+    renderSide(1);
+    updateButtons();
+
+    var valueEl = i === 0 ? el.valueA : el.valueB;
+    var detailEl = i === 0 ? el.detailA : el.detailB;
+    var tierEl = i === 0 ? el.tierA : el.tierB;
+
+    var faces = zone.faces;
+    var raw = randInt(1, faces);
+    var base = state.sides[i].base;
+    var total = raw + base;
+    var margin = total - zone.threshold;
+    var tier = tierFor(margin, faces);
+
+    valueEl.classList.remove("dim");
+    valueEl.classList.add("rolling");
+    valueEl.dataset.len = "";
+    tierEl.hidden = true;
+    detailEl.textContent = "投掷中…";
+
+    var duration = reduceMotion ? 0 : 520;
+    var start = performance.now();
+    var lastFlip = 0;
+
+    function frame(now) {
+      var t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      if (t < 1) {
+        var gap = 40 + 130 * t * t;
+        if (now - lastFlip >= gap) {
+          lastFlip = now;
+          valueEl.textContent = String(randInt(1, faces));
+        }
+        requestAnimationFrame(frame);
+      } else {
+        zone.rolls[i] = {
+          raw: raw,
+          base: base,
+          total: total,
+          margin: margin,
+          tier: tier
+        };
+        state.rolling = false;
+        valueEl.classList.remove("rolling");
+        renderSide(0);
+        renderSide(1);
+        renderCompare();
+        updateButtons();
+        if (isWar() && zone.rolls[0] && zone.rolls[1]) {
+          finishWarBattle(zone);
+        } else {
+          if (isWar()) renderWarBoard();
+          saveState();
+          if (!isWar() && zone.rolls[0] && zone.rolls[1]) addHistory(zone);
+        }
+        if (navigator.vibrate) navigator.vibrate(10);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function switchZone(id) {
+    if (state.rolling || id === state.activeZone) return;
+    state.activeZone = id;
+    saveState();
+    renderZone();
+  }
+
+  function beginNextBattle(zone) {
+    zone.battleNo += 1;
+    zone.recorded = false;
+    zone.threshold = randThreshold(zone.faces);
+    zone.rolls = [null, null];
+  }
+
+  function finishWarBattle(zone) {
+    recordBattle(zone);
+    zone.recorded = true;
+    saveState();
+    renderZone();
+  }
+
+  function startNewCampaign() {
+    if (state.rolling) return;
+    var zone = state.zones.war;
+    zone.campaignNo = (zone.campaignNo || 1) + 1;
+    zone.battleNo = 1;
+    zone.scoreA = 0;
+    zone.scoreB = 0;
+    zone.winsA = 0;
+    zone.winsB = 0;
+    zone.battles = [];
+    zone.recorded = false;
+    zone.threshold = randThreshold(zone.faces);
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+  }
+
+  function rerollPartialBattle() {
+    if (state.rolling) return;
+    var zone = state.zones.war;
+    if (!zone.rolls[0] && !zone.rolls[1]) return;
+    if (zone.rolls[0] && zone.rolls[1]) return;
+    zone.recorded = false;
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+  }
+
+  function newEvent() {
+    if (state.rolling) return;
+    var zone = state.zones.event;
+    zone.event = "";
+    zone.threshold = randThreshold(zone.faces);
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+    el.event.focus();
+  }
+
+  function rerollThreshold() {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[0] || zone.rolls[1]) return;
+    zone.threshold = randThreshold(zone.faces);
+    saveState();
+    renderZone();
+  }
+
+  function applyZoneFaces(value) {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[0] || zone.rolls[1]) return;
+
+    var n = clampInt(value, MIN_FACES, MAX_FACES, zone.faces);
+    el.zoneFacesInput.value = String(n);
+    if (n === zone.faces) {
+      updateZoneFacePresets();
+      return;
+    }
+
+    zone.faces = n;
+    zone.threshold = randThreshold(n);
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+  }
+
+  function setThreshold(value) {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[0] || zone.rolls[1]) return;
+
+    var v = clampInt(value, 1, zone.faces - 1, zone.threshold);
+    el.thresholdInput.value = String(v);
+    if (v === zone.threshold) return;
+    zone.threshold = v;
+    saveState();
+  }
+
+  function setSideBase(i, value) {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[i]) return;
+
+    var p = state.sides[i];
+    var next = clampInt(value, MIN_BASE, MAX_BASE, p.base);
+    var input = i === 0 ? el.baseInputA : el.baseInputB;
+    if (document.activeElement !== input) input.value = String(next);
+    if (next === p.base) return;
+
+    p.base = next;
+    saveState();
+    renderSide(i);
+  }
+
+  function bindBaseInput(input, i) {
+    input.addEventListener("input", function () {
+      if (state.rolling) return;
+      if (zoneState().rolls[i]) return;
+      var v = parseInt(input.value, 10);
+      if (!Number.isFinite(v) || v < MIN_BASE || v > MAX_BASE) return;
+      state.sides[i].base = v;
+      saveState();
+    });
+    input.addEventListener("change", function () {
+      setSideBase(i, input.value);
+    });
+  }
+
+  var newCampaignArmed = false;
+  var newCampaignTimer = null;
+
+  function resetNewCampaignButton() {
+    newCampaignArmed = false;
+    clearTimeout(newCampaignTimer);
+    el.newEvent.textContent = isWar() ? "新战役" : "新事件";
+  }
+
+  function clearRollsEverywhere() {
+    if (!state.zones.war.recorded) state.zones.war.rolls = [null, null];
+    state.zones.event.rolls = [null, null];
+  }
+
+  function updateSettingsModeUI() {
+    Array.prototype.forEach.call(el.judgeModeSwitch.children, function (b) {
+      var on = b.dataset.mode === state.judgeMode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    el.numericRules.hidden = state.judgeMode !== "numeric";
+    el.percentRules.hidden = state.judgeMode !== "percent";
+  }
+
+  function setJudgeMode(mode) {
+    if (state.rolling) return;
+    if (mode !== "numeric" && mode !== "percent") return;
+    if (state.judgeMode === mode) {
+      updateSettingsModeUI();
+      return;
+    }
+    state.judgeMode = mode;
+    clearRollsEverywhere();
+    saveState();
+    renderZone();
+    updateSettingsModeUI();
+  }
+
+  function applyNumericTiers() {
+    var minor = clampInt(el.minorInput.value, 0, 998, state.minorMax);
+    var normal = clampInt(el.normalInput.value, minor + 1, 999, minor + 1);
+    el.minorInput.value = minor;
+    el.normalInput.value = normal;
+
+    if (minor === state.minorMax && normal === state.normalMax) return;
+    state.minorMax = minor;
+    state.normalMax = normal;
+    clearRollsEverywhere();
+    saveState();
+    renderZone();
+  }
+
+  function applyPercentTiers() {
+    var minor = clampInt(el.minorPctInput.value, 0, 99, state.minorPct);
+    var normal = clampInt(el.normalPctInput.value, minor + 1, 100, minor + 1);
+    el.minorPctInput.value = minor;
+    el.normalPctInput.value = normal;
+
+    if (minor === state.minorPct && normal === state.normalPct) return;
+    state.minorPct = minor;
+    state.normalPct = normal;
+    clearRollsEverywhere();
+    saveState();
+    renderZone();
+  }
+
+  function openSettings() {
+    if (state.rolling) return;
+    el.minorInput.value = state.minorMax;
+    el.normalInput.value = state.normalMax;
+    el.minorPctInput.value = state.minorPct;
+    el.normalPctInput.value = state.normalPct;
+    updateSettingsModeUI();
+    el.settingsModal.hidden = false;
+  }
+
+  function closeModal(modal) {
+    modal.hidden = true;
+  }
+
+  var clearArmed = false;
+  var clearTimer = null;
+
+  function resetClearButton() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearAllBtn.textContent = "清空事件判定记录";
+  }
+
+  function clearHistory() {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearAllBtn.textContent = "再点一次确认清空";
+      clearTimer = setTimeout(resetClearButton, 3000);
+      return;
+    }
+    state.history = [];
+    saveState();
+    renderLog();
+    resetClearButton();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  el.nameA.addEventListener("input", function () {
+    state.sides[0].name = el.nameA.value.slice(0, 12);
+    saveState();
+    renderCompare();
+    if (isWar()) {
+      renderBattleHead();
+      renderWarBoard();
+    }
+  });
+
+  el.nameB.addEventListener("input", function () {
+    state.sides[1].name = el.nameB.value.slice(0, 12);
+    saveState();
+    renderCompare();
+    if (isWar()) {
+      renderBattleHead();
+      renderWarBoard();
+    }
+  });
+
+  el.event.addEventListener("input", function () {
+    state.zones.event.event = el.event.value.slice(0, 40);
+    saveState();
+  });
+
+  bindBaseInput(el.baseInputA, 0);
+  bindBaseInput(el.baseInputB, 1);
+  el.baseMinusA.addEventListener("click", function () { setSideBase(0, state.sides[0].base - 1); });
+  el.basePlusA.addEventListener("click", function () { setSideBase(0, state.sides[0].base + 1); });
+  el.baseMinusB.addEventListener("click", function () { setSideBase(1, state.sides[1].base - 1); });
+  el.basePlusB.addEventListener("click", function () { setSideBase(1, state.sides[1].base + 1); });
+
+  el.zoneFacesMinus.addEventListener("click", function () { applyZoneFaces(zoneState().faces - 1); });
+  el.zoneFacesPlus.addEventListener("click", function () { applyZoneFaces(zoneState().faces + 1); });
+  el.zoneFacesInput.addEventListener("change", function () { applyZoneFaces(el.zoneFacesInput.value); });
+  Array.prototype.forEach.call(el.zonePresets.children, function (b) {
+    b.addEventListener("click", function () { applyZoneFaces(Number(b.dataset.faces)); });
+  });
+
+  el.thresholdInput.addEventListener("input", function () {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[0] || zone.rolls[1]) return;
+    var v = parseInt(el.thresholdInput.value, 10);
+    if (!Number.isFinite(v) || v < 1 || v > zone.faces - 1) return;
+    if (v === zone.threshold) return;
+    zone.threshold = v;
+    saveState();
+  });
+  el.thresholdInput.addEventListener("change", function () { setThreshold(el.thresholdInput.value); });
+  el.thresholdInput.addEventListener("blur", function () { setThreshold(el.thresholdInput.value); });
+
+  el.rollA.addEventListener("click", function () { rollSide(0); });
+  el.rollB.addEventListener("click", function () { rollSide(1); });
+  el.rerollTh.addEventListener("click", rerollThreshold);
+  el.rerollEvent.addEventListener("click", function () {
+    if (isWar()) rerollPartialBattle();
+  });
+  el.newEvent.addEventListener("click", function () {
+    if (state.rolling) return;
+    if (isWar()) {
+      var zone = state.zones.war;
+      if (!zone.battles.length && !zone.rolls[0] && !zone.rolls[1]) return;
+      if (!newCampaignArmed) {
+        newCampaignArmed = true;
+        el.newEvent.textContent = "再点一次确认";
+        newCampaignTimer = setTimeout(resetNewCampaignButton, 3000);
+        return;
+      }
+      resetNewCampaignButton();
+      startNewCampaign();
+    } else {
+      newEvent();
+    }
+  });
+
+  el.settingsBtn.addEventListener("click", openSettings);
+  el.helpBtn.addEventListener("click", function () { el.helpModal.hidden = false; });
+  el.closeSettings.addEventListener("click", function () { closeModal(el.settingsModal); });
+  el.doneSettings.addEventListener("click", function () { closeModal(el.settingsModal); });
+  el.closeHelp.addEventListener("click", function () { closeModal(el.helpModal); });
+  el.doneHelp.addEventListener("click", function () { closeModal(el.helpModal); });
+
+  el.settingsModal.addEventListener("click", function (e) {
+    if (e.target === el.settingsModal) closeModal(el.settingsModal);
+  });
+  el.helpModal.addEventListener("click", function (e) {
+    if (e.target === el.helpModal) closeModal(el.helpModal);
+  });
+
+  Array.prototype.forEach.call(el.judgeModeSwitch.children, function (b) {
+    b.addEventListener("click", function () { setJudgeMode(b.dataset.mode); });
+  });
+  el.minorInput.addEventListener("change", applyNumericTiers);
+  el.normalInput.addEventListener("change", applyNumericTiers);
+  el.minorPctInput.addEventListener("change", applyPercentTiers);
+  el.normalPctInput.addEventListener("change", applyPercentTiers);
+  el.clearAllBtn.addEventListener("click", clearHistory);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      closeModal(el.settingsModal);
+      closeModal(el.helpModal);
+    }
+  });
+
+  /* ---------- 初始化 ---------- */
+  buildTabs();
+  renderZone();
+  renderLog();
+
+  if (!loaded) flushSave();
+})();
+</script>
+</body>
+</html>

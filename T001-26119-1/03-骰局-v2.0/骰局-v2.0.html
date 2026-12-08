@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b11">
+<title>骰局 · 政令判定</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<style>
+  :root{
+    --bg:#080b11;
+    --panel:rgba(18,23,34,.8);
+    --line:rgba(255,255,255,.08);
+    --text:#e9edf5;
+    --muted:#8b95a8;
+    --gold:#f5c451;
+    --rose:#fb7185;
+    --radius:24px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    padding:28px 16px;
+    display:flex;
+    min-height:100vh;
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 620px at 50% -12%, rgba(245,196,81,.12), transparent 62%),
+      radial-gradient(760px 520px at 92% 112%, rgba(94,234,212,.07), transparent 60%),
+      radial-gradient(600px 400px at 0% 100%, rgba(120,140,255,.07), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:3px 3px;
+    pointer-events:none;opacity:.5;z-index:0;
+  }
+
+  .app{
+    position:relative;z-index:1;
+    margin:auto;
+    width:100%;max-width:760px;min-width:0;
+    padding:26px 24px 22px;
+    border-radius:var(--radius);
+    background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:0 40px 80px -32px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.05) inset;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+
+  /* ---------- 顶部 ---------- */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{
+    width:42px;height:42px;border-radius:13px;flex:none;
+    display:grid;place-items:center;font-size:21px;
+    background:linear-gradient(160deg,rgba(245,196,81,.24),rgba(245,196,81,.05));
+    border:1px solid rgba(245,196,81,.28);
+    box-shadow:0 0 26px -6px rgba(245,196,81,.4);
+  }
+  h1{margin:0;font-size:18px;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+  .tag{
+    font-size:9.5px;font-weight:700;letter-spacing:.1em;
+    color:#f7cd68;background:rgba(245,196,81,.12);
+    border:1px solid rgba(245,196,81,.28);
+    padding:2px 6px;border-radius:5px;
+  }
+  .sub{margin:6px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .top-actions{display:flex;gap:7px;flex:none}
+  .icon-btn{
+    width:34px;height:34px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(255,255,255,.035);
+    color:#aab4c6;font-family:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;transition:all .15s ease;touch-action:manipulation;
+  }
+  .icon-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
+  .icon-btn:disabled{opacity:.4;cursor:default}
+
+  /* ---------- 功能区 tab ---------- */
+  .zones{
+    margin-top:16px;
+    display:flex;gap:6px;
+    overflow-x:auto;
+    min-width:0;
+    padding-bottom:4px;
+    scrollbar-width:none;
+  }
+  .zones::-webkit-scrollbar{display:none}
+  .zone-tab{
+    flex:none;height:36px;padding:0 12px;
+    display:flex;align-items:center;gap:6px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.025);
+    color:#98a3b7;
+    font-family:inherit;font-size:12px;font-weight:600;
+    cursor:pointer;white-space:nowrap;
+    transition:all .16s ease;touch-action:manipulation;
+  }
+  .zone-tab:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .zone-tab.active{
+    color:var(--zc);
+    background:var(--zs);
+    border-color:var(--zb);
+    box-shadow:0 6px 18px -12px var(--zc);
+  }
+  .zone-tab .zi{font-size:14px;line-height:1}
+
+  /* ---------- 分区主体 ---------- */
+  .zone-panel{
+    position:relative;
+    margin-top:12px;
+    padding:18px;
+    border-radius:18px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.038),rgba(255,255,255,.012));
+    overflow:hidden;
+  }
+  .zone-panel::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:130px;
+    background:radial-gradient(430px 130px at 24% 0,var(--zs),transparent 76%);
+    pointer-events:none;
+  }
+  .zone-head{position:relative;display:flex;align-items:center;gap:12px}
+  .z-icon{
+    width:48px;height:48px;border-radius:14px;flex:none;
+    display:grid;place-items:center;font-size:23px;
+    background:var(--zs);border:1px solid var(--zb);
+  }
+  .z-text{min-width:0}
+  .z-text h2{margin:0;font-size:16px;letter-spacing:.03em}
+  .z-desc{margin:4px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
+  .z-badge{
+    margin-left:auto;flex:none;
+    font-size:9px;font-weight:700;letter-spacing:.1em;
+    color:var(--zc);background:var(--zs);
+    border:1px solid var(--zb);
+    padding:3px 7px;border-radius:99px;
+  }
+
+  /* ---------- 事件名 ---------- */
+  .event-row{
+    position:relative;
+    margin-top:15px;
+    display:flex;align-items:center;gap:10px;
+    padding:8px 12px;
+    border-radius:12px;
+    background:rgba(0,0,0,.24);
+    border:1px solid var(--line);
+    transition:border-color .15s ease;
+  }
+  .event-row:focus-within{border-color:var(--zb)}
+  .event-row label{font-size:11px;color:#aab4c6;font-weight:600;flex:none}
+  .event-row input{
+    flex:1;min-width:0;width:100%;
+    background:transparent;border:0;outline:none;
+    color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;
+    padding:3px 0;
+  }
+  .event-row input::placeholder{color:#5f6a7e}
+
+  /* ---------- 判定值 ---------- */
+  .threshold{
+    position:relative;
+    margin-top:11px;
+    display:flex;align-items:center;gap:14px;
+    padding:11px 14px;
+    border-radius:14px;
+    border:1px solid var(--zb);
+    background:linear-gradient(135deg,var(--zs),rgba(0,0,0,.1));
+  }
+  .th-left{min-width:0}
+  .th-label{display:block;font-size:11px;font-weight:600;color:#b9c3d3}
+  .th-range{display:block;margin-top:3px;font-size:9.5px;color:#7d889b;font-variant-numeric:tabular-nums}
+  .th-num{
+    font-size:46px;font-weight:800;line-height:1;
+    color:var(--zc);font-variant-numeric:tabular-nums;
+    min-width:62px;text-align:center;
+    text-shadow:0 0 26px var(--zs);
+    letter-spacing:-.04em;
+  }
+  .th-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .th-hint{font-size:9.5px;color:#7d889b;text-align:right;line-height:1.45}
+  .mini-btn{
+    height:27px;padding:0 10px;
+    border-radius:8px;
+    border:1px solid var(--zb);
+    background:rgba(0,0,0,.18);
+    color:var(--zc);font-family:inherit;font-size:10.5px;font-weight:600;
+    cursor:pointer;transition:all .15s ease;touch-action:manipulation;
+  }
+  .mini-btn:hover{background:rgba(255,255,255,.07)}
+  .mini-btn:disabled{opacity:.35;cursor:default}
+
+  /* ---------- 两家 ---------- */
+  .sides{margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .side{
+    position:relative;
+    padding:13px;
+    border-radius:15px;
+    border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.014));
+    overflow:hidden;
+    transition:border-color .25s ease,box-shadow .25s ease;
+  }
+  .side::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--sc),transparent);
+    opacity:.6;
+  }
+  .side-a{--sc:#f5c451;--ss:rgba(245,196,81,.11);--sb:rgba(245,196,81,.4)}
+  .side-b{--sc:#fb7185;--ss:rgba(251,113,133,.1);--sb:rgba(251,113,133,.4)}
+  .side.winner{
+    border-color:var(--sb);
+    box-shadow:0 0 0 1px var(--sb),0 18px 38px -26px var(--sc);
+  }
+  .side-head{display:flex;align-items:center;gap:6px;min-width:0}
+  .side-dot{width:7px;height:7px;border-radius:50%;background:var(--sc);box-shadow:0 0 8px var(--sc);flex:none}
+  .side-name{
+    flex:1;min-width:0;
+    background:transparent;border:0;outline:none;
+    color:#e2e8f2;font-family:inherit;font-size:12.5px;font-weight:600;
+    padding:3px 4px;margin:-3px -4px;border-radius:6px;
+    text-overflow:ellipsis;
+  }
+  .side-name:hover{background:rgba(255,255,255,.05)}
+  .side-name:focus{background:rgba(255,255,255,.08);box-shadow:0 0 0 1px var(--sb)}
+  .side-value{
+    margin-top:6px;
+    font-size:56px;font-weight:800;line-height:1.02;letter-spacing:-.045em;
+    color:var(--sc);font-variant-numeric:tabular-nums;
+    filter:drop-shadow(0 8px 20px rgba(0,0,0,.42));
+    min-height:1.02em;
+  }
+  .side-value.dim{color:#4c5566;filter:none}
+  .side-value.rolling{opacity:.9}
+  .side-detail{
+    margin-top:2px;min-height:15px;
+    font-size:10.5px;color:#8f9aad;font-variant-numeric:tabular-nums;
+  }
+  .side-tier{
+    display:inline-block;margin-top:7px;
+    padding:3px 9px;border-radius:99px;
+    font-size:10.5px;font-weight:700;
+    border:1px solid transparent;
+  }
+  .side-btn{
+    margin-top:10px;width:100%;height:38px;
+    border-radius:10px;
+    border:1px solid var(--sb);
+    background:var(--ss);
+    color:var(--sc);
+    font-family:inherit;font-size:12.5px;font-weight:700;
+    cursor:pointer;transition:all .16s ease;touch-action:manipulation;
+  }
+  .side-btn:hover{background:rgba(255,255,255,.07)}
+  .side-btn:active{transform:translateY(1px)}
+  .side-btn:disabled{opacity:.45;cursor:default}
+
+  /* ---------- 七档颜色 ---------- */
+  .tier-bigfail{background:rgba(127,29,29,.52);border-color:rgba(248,113,113,.48);color:#fecaca}
+  .tier-fail{background:rgba(127,29,29,.34);border-color:rgba(248,113,113,.3);color:#fca5a5}
+  .tier-smallfail{background:rgba(124,45,18,.38);border-color:rgba(251,146,60,.36);color:#fdba74}
+  .tier-nothing{background:rgba(51,65,85,.5);border-color:rgba(148,163,184,.3);color:#cbd5e1}
+  .tier-smallsuccess{background:rgba(19,78,74,.46);border-color:rgba(45,212,191,.36);color:#99f6e4}
+  .tier-success{background:rgba(20,83,45,.46);border-color:rgba(74,222,128,.36);color:#86efac}
+  .tier-bigsuccess{background:rgba(120,53,15,.52);border-color:rgba(245,196,81,.52);color:#fde68a}
+
+  /* ---------- 对比 ---------- */
+  .compare{
+    margin-top:11px;
+    display:flex;align-items:center;gap:11px;
+    padding:11px 14px;min-height:58px;
+    border-radius:13px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.028);
+    transition:border-color .25s ease,background .25s ease;
+  }
+  .cmp-icon{font-size:22px;flex:none;line-height:1}
+  .cmp-main{min-width:0}
+  .cmp-title{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em}
+  .cmp-sub{margin:3px 0 0;font-size:10.5px;color:#8f9aad;line-height:1.5}
+  .compare.waiting .cmp-title{color:#aab4c6;font-weight:600}
+  .compare.win-a{border-color:rgba(245,196,81,.42);background:linear-gradient(90deg,rgba(245,196,81,.13),rgba(245,196,81,.02))}
+  .compare.win-a .cmp-title{color:#ffe6a8}
+  .compare.win-b{border-color:rgba(251,113,133,.42);background:linear-gradient(90deg,rgba(251,113,133,.12),rgba(251,113,133,.02))}
+  .compare.win-b .cmp-title{color:#ffc9d1}
+  .compare.tie{border-color:rgba(148,163,184,.26);background:rgba(148,163,184,.06)}
+  .compare.tie .cmp-title{color:#cbd5e1}
+
+  /* ---------- 操作 ---------- */
+  .actions{margin-top:11px;display:flex;gap:8px;justify-content:flex-end}
+  .ghost-btn,.primary-btn,.danger-btn{
+    height:38px;padding:0 15px;
+    border-radius:10px;
+    font-family:inherit;font-size:12px;font-weight:600;
+    cursor:pointer;transition:all .16s ease;touch-action:manipulation;
+  }
+  .ghost-btn{border:1px solid var(--line);background:rgba(255,255,255,.03);color:#aab4c6}
+  .ghost-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+  .primary-btn{border:1px solid rgba(245,196,81,.36);background:rgba(245,196,81,.13);color:#f7cd68}
+  .primary-btn:hover{background:rgba(245,196,81,.2)}
+  .ghost-btn:disabled,.primary-btn:disabled,.danger-btn:disabled{opacity:.4;cursor:default}
+
+  /* ---------- 记录 ---------- */
+  .log{margin-top:18px}
+  .log-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .log-head h3{margin:0;font-size:12px;color:#c3ccdb;letter-spacing:.04em}
+  .log-count{font-size:10.5px;color:#7d889b;font-variant-numeric:tabular-nums}
+  .log-list{display:flex;flex-direction:column;gap:7px;max-height:330px;overflow-y:auto;padding-right:4px}
+  .log-list::-webkit-scrollbar{width:5px}
+  .log-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+  .log-empty{
+    padding:18px 0;text-align:center;
+    font-size:11.5px;color:#69738a;
+    border:1px dashed rgba(255,255,255,.08);
+    border-radius:12px;
+  }
+  .log-item{
+    padding:9px 11px;
+    border-radius:11px;
+    border:1px solid rgba(255,255,255,.06);
+    border-left:2px solid var(--zc);
+    background:rgba(255,255,255,.025);
+  }
+  .log-line1{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10.5px;color:#8f9aad}
+  .log-zone{color:var(--zc);font-weight:700;white-space:nowrap}
+  .log-event{color:#dbe3f0;font-weight:600;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .log-th{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .log-line2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:#c9d2e1}
+  .log-side{white-space:nowrap}
+  .log-side b{font-size:12.5px;font-weight:800;color:#fff;margin-left:2px}
+  .ltier{font-style:normal;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:99px;margin-left:4px}
+  .log-vs{font-size:9px;color:#5f6a7e}
+  .log-res{margin-left:auto;font-size:10.5px;font-weight:600;color:#f7cd68;white-space:nowrap}
+  .log-res.b{color:#fb7185}
+  .log-res.tie{color:#93a0b5}
+
+  .footer{margin:16px 0 0;text-align:center;font-size:10px;color:#5d6678;letter-spacing:.03em;line-height:1.6}
+
+  /* ---------- 弹窗 ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+    background:rgba(3,6,11,.72);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .modal-card{
+    width:100%;max-width:540px;max-height:86vh;
+    overflow-y:auto;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,.1);
+    background:#0f1420;
+    box-shadow:0 40px 80px -20px rgba(0,0,0,.9);
+  }
+  .modal-head{
+    position:sticky;top:0;z-index:1;
+    display:flex;align-items:center;
+    padding:15px 18px;
+    border-bottom:1px solid var(--line);
+    background:#0f1420;
+  }
+  .modal-head h3{margin:0;font-size:14px;letter-spacing:.03em}
+  .modal-close{
+    margin-left:auto;width:28px;height:28px;
+    border:1px solid var(--line);border-radius:8px;
+    background:rgba(255,255,255,.03);color:#98a3b7;
+    font-family:inherit;font-size:16px;line-height:1;cursor:pointer;
+  }
+  .modal-close:hover{color:#fff;background:rgba(255,255,255,.07)}
+  .modal-body{padding:16px 18px;display:grid;gap:18px}
+  .modal-section h4{margin:0 0 8px;font-size:11.5px;color:#c3ccdb;letter-spacing:.05em}
+  .modal-section p{margin:6px 0;font-size:11.5px;color:#9aa5b8;line-height:1.7}
+  .hint{margin:8px 0 0;font-size:10px;color:#6f7a8d;line-height:1.6}
+  .modal-note{margin:0;font-size:10px;color:#6f7a8d;line-height:1.6}
+  .modal-foot{
+    position:sticky;bottom:0;
+    display:flex;justify-content:flex-end;gap:8px;
+    padding:12px 18px;
+    border-top:1px solid var(--line);
+    background:#0f1420;
+  }
+
+  .set-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .set-label{font-size:11.5px;color:#aab4c6}
+  .set-op{font-size:10.5px;color:#7d889b}
+  .stepper{
+    display:flex;align-items:center;
+    height:36px;border-radius:10px;overflow:hidden;
+    background:rgba(0,0,0,.3);border:1px solid var(--line);
+  }
+  .step{
+    width:34px;height:100%;border:0;background:transparent;
+    color:#9aa5b8;font-family:inherit;font-size:17px;line-height:1;cursor:pointer;
+    touch-action:manipulation;
+  }
+  .step:hover{background:rgba(255,255,255,.06);color:#fff}
+  .step:disabled{opacity:.3;cursor:default}
+  .stepper input{
+    width:64px;height:100%;border:0;outline:none;background:transparent;
+    color:var(--text);text-align:center;font-family:inherit;font-size:14px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .face-presets{display:flex;gap:5px;flex-wrap:wrap}
+  .face-presets button{
+    height:30px;min-width:38px;padding:0 8px;
+    border-radius:8px;border:1px solid var(--line);
+    background:rgba(255,255,255,.035);color:#a6b1c4;
+    font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;
+  }
+  .face-presets button:hover{color:#fff;border-color:rgba(255,255,255,.18)}
+  .face-presets button.active{color:#12161f;background:linear-gradient(180deg,#ffd97e,#f0b53c);border-color:transparent}
+  .tier-input{
+    width:58px;height:32px;border-radius:8px;
+    border:1px solid var(--line);background:rgba(0,0,0,.28);
+    color:var(--text);text-align:center;
+    font-family:inherit;font-size:12px;font-weight:700;
+    font-variant-numeric:tabular-nums;outline:none;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .tier-input:focus{border-color:rgba(245,196,81,.4)}
+  .tier-input::-webkit-outer-spin-button,
+  .tier-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .danger-btn{
+    border:1px solid rgba(248,113,113,.3);
+    background:rgba(127,29,29,.22);
+    color:#fca5a5;
+  }
+  .danger-btn:hover{background:rgba(127,29,29,.34)}
+
+  .tier-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .tier-list span{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px}
+
+  .step-list{margin:0;padding-left:18px;color:#9aa5b8;font-size:11.5px;line-height:1.8}
+  .step-list li::marker{color:var(--gold)}
+
+  @media (max-width:560px){
+    body{padding:16px 10px}
+    .app{padding:20px 15px 18px;border-radius:20px}
+    .sides{grid-template-columns:1fr}
+    .side-value{font-size:50px}
+    .th-num{font-size:38px;min-width:52px}
+    .threshold{flex-wrap:wrap}
+    .th-right{margin-left:0;width:100%;align-items:flex-start}
+    .th-hint{text-align:left}
+    .z-badge{display:none}
+    .actions{justify-content:stretch}
+    .actions button{flex:1}
+    .log-res{margin-left:0;width:100%}
+    .modal{padding:10px}
+    .modal-card{max-height:90vh;border-radius:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🎲</div>
+      <div>
+        <h1>骰局 <span class="tag">跑团</span></h1>
+        <p class="sub">两家对投 · 随机判定值 · 七档成败</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="规则说明" title="规则说明">?</button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="设置" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <nav class="zones" id="zones" aria-label="功能区"></nav>
+
+  <section class="zone-panel" id="zonePanel">
+    <div class="zone-head">
+      <div class="z-icon" id="zoneIcon">🏛️</div>
+      <div class="z-text">
+        <h2 id="zoneTitle">内政</h2>
+        <p class="z-desc" id="zoneDesc">政令推行 · 城市建设 · 民生治理</p>
+      </div>
+      <span class="z-badge">功能区</span>
+    </div>
+
+    <div class="event-row">
+      <label for="eventName">本次事件</label>
+      <input id="eventName" type="text" maxlength="40" autocomplete="off" placeholder="给这次判定起个名字，例如：颁布《新税法》">
+    </div>
+
+    <div class="threshold">
+      <div class="th-left">
+        <span class="th-label">随机判定值</span>
+        <span class="th-range" id="thresholdRange">范围 1 – 19</span>
+      </div>
+      <div class="th-num" id="thresholdNum">—</div>
+      <div class="th-right">
+        <button class="mini-btn" id="rerollTh" type="button">换一个</button>
+        <span class="th-hint">低于失败 · 等于无事发生 · 高于成功</span>
+      </div>
+    </div>
+
+    <div class="sides">
+      <div class="side side-a" id="sideA">
+        <div class="side-head">
+          <span class="side-dot"></span>
+          <input class="side-name" id="nameA" type="text" maxlength="12" value="我方" placeholder="我方" autocomplete="off" aria-label="我方名字">
+        </div>
+        <div class="side-value dim" id="valueA">?</div>
+        <div class="side-detail" id="detailA">等待投掷</div>
+        <div class="side-tier" id="tierA" hidden>大成功</div>
+        <button class="side-btn" id="rollA" type="button">投掷</button>
+      </div>
+      <div class="side side-b" id="sideB">
+        <div class="side-head">
+          <span class="side-dot"></span>
+          <input class="side-name" id="nameB" type="text" maxlength="12" value="对方" placeholder="对方" autocomplete="off" aria-label="对方名字">
+        </div>
+        <div class="side-value dim" id="valueB">?</div>
+        <div class="side-detail" id="detailB">等待投掷</div>
+        <div class="side-tier" id="tierB" hidden>大成功</div>
+        <button class="side-btn" id="rollB" type="button">投掷</button>
+      </div>
+    </div>
+
+    <div class="compare waiting" id="compare" aria-live="polite">
+      <span class="cmp-icon" id="cmpIcon">⚖️</span>
+      <div class="cmp-main">
+        <h3 class="cmp-title" id="cmpTitle">双方各投一次</h3>
+        <p class="cmp-sub" id="cmpSub">系统会按两人与判定值的差值，比较七档结果。</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="ghost-btn" id="rerollEvent" type="button" disabled>重掷本事件</button>
+      <button class="primary-btn" id="newEvent" type="button">新事件</button>
+    </div>
+  </section>
+
+  <section class="log">
+    <div class="log-head">
+      <h3>判定记录</h3>
+      <span class="log-count" id="logCount"></span>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="log-empty">还没有判定记录</div>
+    </div>
+  </section>
+
+  <p class="footer">骰局 v2.0 · 判定结果仅供叙事参考，最终由主持人裁定 · 数据保存在本机</p>
+</main>
+
+<!-- 设置 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="modal-head">
+      <h3>设置</h3>
+      <button class="modal-close" id="closeSettings" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <section class="modal-section">
+        <h4>骰子面数</h4>
+        <div class="set-row">
+          <div class="stepper">
+            <button class="step" id="facesMinus" type="button" aria-label="减少面数">−</button>
+            <input id="facesInput" type="number" inputmode="numeric" min="4" max="9999" value="20" aria-label="骰子面数">
+            <button class="step" id="facesPlus" type="button" aria-label="增加面数">+</button>
+          </div>
+          <div class="face-presets" id="facePresets">
+            <button type="button" data-faces="6">d6</button>
+            <button type="button" data-faces="10">d10</button>
+            <button type="button" data-faces="12">d12</button>
+            <button type="button" data-faces="20" class="active">d20</button>
+            <button type="button" data-faces="100">d100</button>
+          </div>
+        </div>
+        <p class="hint">判定值会在 1 ~ 面数−1 之间随机；改面数会重算所有分区的判定值，并清空未完成的投掷。</p>
+      </section>
+
+      <section class="modal-section">
+        <h4>七档分界</h4>
+        <div class="set-row">
+          <span class="set-label">小成功 / 小失败</span>
+          <span class="set-op">差值 ≤</span>
+          <input class="tier-input" id="minorInput" type="number" inputmode="numeric" min="0" max="998" value="1">
+        </div>
+        <div class="set-row">
+          <span class="set-label">成功 / 失败</span>
+          <span class="set-op">差值 ≤</span>
+          <input class="tier-input" id="normalInput" type="number" inputmode="numeric" min="0" max="999" value="2">
+        </div>
+        <p class="hint">差值为 0 → 无事发生；超过中档 → 大成功 / 大失败。默认 1 / 2，即差值 1 小、2 中、3 以上大。</p>
+      </section>
+
+      <section class="modal-section">
+        <h4>数据</h4>
+        <button class="danger-btn" id="clearAllBtn" type="button">清空全部判定记录</button>
+        <p class="hint">当前各分区的判定值、投掷结果和记录会保存在本机；换设备不会自动同步。</p>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button class="primary-btn" id="doneSettings" type="button">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 规则说明 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="规则说明">
+    <div class="modal-head">
+      <h3>判定规则</h3>
+      <button class="modal-close" id="closeHelp" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <section class="modal-section">
+        <h4>一、随机判定值</h4>
+        <p>每个事件生成一个 1 ~ 骰面−1 的判定值，两家共用同一个判定值。主持人开投前可以点“换一个”重掷；一旦有一方投掷，本事件判定值锁定。</p>
+      </section>
+      <section class="modal-section">
+        <h4>二、单方结果</h4>
+        <p>骰面 &lt; 判定值 → 失败；骰面 = 判定值 → 无事发生；骰面 &gt; 判定值 → 成功。</p>
+        <p>再按「骰面 − 判定值」的绝对值分档：1 为小，2 为中，3 及以上为大（可在设置中改分界）。</p>
+      </section>
+      <section class="modal-section">
+        <h4>三、七档结果</h4>
+        <div class="tier-list">
+          <span class="tier-bigfail">大失败</span>
+          <span class="tier-fail">失败</span>
+          <span class="tier-smallfail">小失败</span>
+          <span class="tier-nothing">无事发生</span>
+          <span class="tier-smallsuccess">小成功</span>
+          <span class="tier-success">成功</span>
+          <span class="tier-bigsuccess">大成功</span>
+        </div>
+      </section>
+      <section class="modal-section">
+        <h4>四、双方对比</h4>
+        <p>把两边的档位相减：差 1 略占上风，差 2 明显优势，差 3 及以上压倒性优势；档位相同则势均力敌（不再比较具体点数）。</p>
+      </section>
+      <section class="modal-section">
+        <h4>五、使用流程</h4>
+        <ol class="step-list">
+          <li>选择顶部功能区</li>
+          <li>填写本次事件名称</li>
+          <li>查看随机判定值（不满意可“换一个”）</li>
+          <li>两家各点一次“投掷”</li>
+          <li>查看两侧的七档结果和局势对比</li>
+          <li>点“新事件”开始下一次判定；“重掷本事件”保留判定值重投</li>
+        </ol>
+      </section>
+      <p class="modal-note">判定结果只是叙事参考，最终由主持人裁定。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="primary-btn" id="doneHelp" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ZONES = [
+    { id: "domestic", name: "内政", icon: "🏛️", color: "#f5c451", soft: "rgba(245,196,81,.12)", border: "rgba(245,196,81,.36)", desc: "政令成果 · 城市建设 · 民生治理" },
+    { id: "diplomacy", name: "外交", icon: "🤝", color: "#5eead4", soft: "rgba(94,234,212,.11)", border: "rgba(94,234,212,.34)", desc: "外交成果 · 结盟谈判 · 威慑" },
+    { id: "war", name: "战争", icon: "⚔️", color: "#fb7185", soft: "rgba(251,113,133,.11)", border: "rgba(251,113,133,.36)", desc: "战斗成果 · 战役 · 攻城" },
+    { id: "intel", name: "谍报", icon: "🕵️", color: "#a78bfa", soft: "rgba(167,139,250,.11)", border: "rgba(167,139,250,.36)", desc: "谍报成果 · 渗透 · 刺探" },
+    { id: "economy", name: "经济", icon: "💰", color: "#6ee7b7", soft: "rgba(110,231,183,.1)", border: "rgba(110,231,183,.32)", desc: "经济成果 · 贸易 · 税收" },
+    { id: "tech", name: "科技", icon: "⚗️", color: "#7dd3fc", soft: "rgba(125,211,252,.1)", border: "rgba(125,211,252,.32)", desc: "科技成果 · 研究 · 发明" },
+    { id: "culture", name: "文化", icon: "🎭", color: "#f9a8d4", soft: "rgba(249,168,212,.1)", border: "rgba(249,168,212,.32)", desc: "文化成果 · 宗教 · 民心" },
+    { id: "event", name: "事件", icon: "🌪️", color: "#fdba74", soft: "rgba(253,186,116,.1)", border: "rgba(253,186,116,.32)", desc: "突发事件 · 天灾 · 机遇" }
+  ];
+
+  var TIERS = {
+    bigFail: { label: "大失败", rank: -3, cls: "tier-bigfail" },
+    fail: { label: "失败", rank: -2, cls: "tier-fail" },
+    smallFail: { label: "小失败", rank: -1, cls: "tier-smallfail" },
+    nothing: { label: "无事发生", rank: 0, cls: "tier-nothing" },
+    smallSuccess: { label: "小成功", rank: 1, cls: "tier-smallsuccess" },
+    success: { label: "成功", rank: 2, cls: "tier-success" },
+    bigSuccess: { label: "大成功", rank: 3, cls: "tier-bigsuccess" }
+  };
+
+  var STORE_KEY = "dice-court-v2";
+  var MIN_FACES = 4;
+  var MAX_FACES = 9999;
+  var MAX_HISTORY = 60;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var randInt = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
+  function signed(n) {
+    n = Math.round(n);
+    if (n > 0) return "+" + n;
+    if (n < 0) return "−" + Math.abs(n);
+    return "0";
+  }
+
+  function tierFor(diff, minor, normal) {
+    minor = (minor == null) ? state.minorMax : minor;
+    normal = (normal == null) ? state.normalMax : normal;
+    if (diff === 0) return "nothing";
+    var mag = Math.abs(diff);
+    var level = mag <= minor ? 1 : (mag <= normal ? 2 : 3);
+    if (diff > 0) return ["", "smallSuccess", "success", "bigSuccess"][level];
+    return ["", "smallFail", "fail", "bigFail"][level];
+  }
+
+  function randThreshold(faces) {
+    var max = faces - 1;
+    if (max < 1) max = 1;
+    return randInt(1, max);
+  }
+
+  function zoneDef(id) {
+    for (var i = 0; i < ZONES.length; i++) {
+      if (ZONES[i].id === id) return ZONES[i];
+    }
+    return ZONES[0];
+  }
+
+  function newZones(faces) {
+    var z = {};
+    ZONES.forEach(function (zd) {
+      z[zd.id] = { event: "", threshold: randThreshold(faces), rolls: [null, null] };
+    });
+    return z;
+  }
+
+  function defaultState() {
+    var faces = 20;
+    return {
+      version: 2,
+      faces: faces,
+      minorMax: 1,
+      normalMax: 2,
+      sides: [{ name: "我方" }, { name: "对方" }],
+      activeZone: "domestic",
+      zones: newZones(faces),
+      history: []
+    };
+  }
+
+  function clampInt(v, lo, hi, fallback) {
+    var n = Math.round(Number(v));
+    if (!Number.isFinite(n)) n = fallback;
+    return clamp(n, lo, hi);
+  }
+
+  function loadState() {
+    var raw = null;
+    try {
+      if (window.NativeStore && typeof window.NativeStore.load === "function") raw = window.NativeStore.load();
+      if (!raw) raw = window.localStorage.getItem(STORE_KEY);
+    } catch (e) { raw = null; }
+    if (!raw) return null;
+
+    try {
+      var data = JSON.parse(raw);
+      if (!data || data.version !== 2) return null;
+
+      var s = defaultState();
+      s.faces = clampInt(data.faces, MIN_FACES, MAX_FACES, 20);
+      s.minorMax = clampInt(data.minorMax, 0, 998, 1);
+      s.normalMax = clampInt(data.normalMax, s.minorMax + 1, 999, s.minorMax + 1);
+
+      if (Array.isArray(data.sides)) {
+        s.sides[0].name = data.sides[0] && typeof data.sides[0].name === "string" ? data.sides[0].name.slice(0, 12) : "我方";
+        s.sides[1].name = data.sides[1] && typeof data.sides[1].name === "string" ? data.sides[1].name.slice(0, 12) : "对方";
+      }
+
+      for (var i = 0; i < ZONES.length; i++) {
+        if (data.activeZone === ZONES[i].id) s.activeZone = data.activeZone;
+      }
+
+      ZONES.forEach(function (zd) {
+        var src = data.zones && data.zones[zd.id];
+        if (!src) return;
+        var dst = s.zones[zd.id];
+        if (typeof src.event === "string") dst.event = src.event.slice(0, 40);
+
+        var th = Math.round(Number(src.threshold));
+        if (Number.isFinite(th) && th >= 1 && th <= s.faces - 1) dst.threshold = th;
+        else dst.threshold = randThreshold(s.faces);
+
+        if (Array.isArray(src.rolls) && src.rolls.length === 2) {
+          dst.rolls = src.rolls.map(function (r) {
+            if (!r || !Number.isFinite(Number(r.value))) return null;
+            var v = Math.round(Number(r.value));
+            if (v < 1 || v > s.faces) return null;
+            var m = v - dst.threshold;
+            return { value: v, margin: m, tier: tierFor(m, s.minorMax, s.normalMax) };
+          });
+        }
+      });
+
+      if (Array.isArray(data.history)) {
+        s.history = data.history.filter(function (h) {
+          return h && typeof h === "object" &&
+            h.zone && h.sides && h.sides.length === 2 &&
+            h.result && typeof h.result.label === "string" &&
+            h.sides.every(function (x) {
+              return x && TIERS[x.tier] && Number.isFinite(Number(x.value));
+            });
+        }).slice(0, MAX_HISTORY);
+      }
+
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var loaded = loadState();
+  var state = loaded || defaultState();
+  state.rolling = false;
+
+  var saveTimer = null;
+
+  function flushSave() {
+    var json;
+    try { json = JSON.stringify(state); } catch (e) { return; }
+    try {
+      if (window.NativeStore && typeof window.NativeStore.save === "function") {
+        window.NativeStore.save(json);
+      }
+    } catch (e) {}
+    try { window.localStorage.setItem(STORE_KEY, json); } catch (e) {}
+  }
+
+  function saveState() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 120);
+  }
+
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) flushSave();
+  });
+
+  function nameOf(i) {
+    var n = state.sides[i] && state.sides[i].name ? state.sides[i].name.trim() : "";
+    return n || (i === 0 ? "我方" : "对方");
+  }
+
+  function zoneState() {
+    return state.zones[state.activeZone];
+  }
+
+  function comparison(zone) {
+    if (!zone.rolls[0] || !zone.rolls[1]) return null;
+    var a = TIERS[zone.rolls[0].tier];
+    var b = TIERS[zone.rolls[1].tier];
+    var diff = a.rank - b.rank;
+    var mag = Math.abs(diff);
+    var label = mag >= 3 ? "压倒性优势" : (mag === 2 ? "明显优势" : (mag === 1 ? "略占上风" : "势均力敌"));
+    return {
+      diff: diff,
+      side: diff > 0 ? 0 : (diff < 0 ? 1 : -1),
+      label: label,
+      a: a,
+      b: b
+    };
+  }
+
+  var el = {
+    zones: $("zones"),
+    panel: $("zonePanel"),
+    zoneIcon: $("zoneIcon"),
+    zoneTitle: $("zoneTitle"),
+    zoneDesc: $("zoneDesc"),
+    event: $("eventName"),
+    threshold: $("thresholdNum"),
+    thresholdRange: $("thresholdRange"),
+    rerollTh: $("rerollTh"),
+    nameA: $("nameA"),
+    nameB: $("nameB"),
+    valueA: $("valueA"),
+    valueB: $("valueB"),
+    detailA: $("detailA"),
+    detailB: $("detailB"),
+    tierA: $("tierA"),
+    tierB: $("tierB"),
+    rollA: $("rollA"),
+    rollB: $("rollB"),
+    sideA: $("sideA"),
+    sideB: $("sideB"),
+    compare: $("compare"),
+    cmpIcon: $("cmpIcon"),
+    cmpTitle: $("cmpTitle"),
+    cmpSub: $("cmpSub"),
+    rerollEvent: $("rerollEvent"),
+    newEvent: $("newEvent"),
+    logList: $("logList"),
+    logCount: $("logCount"),
+    settingsBtn: $("settingsBtn"),
+    helpBtn: $("helpBtn"),
+    settingsModal: $("settingsModal"),
+    helpModal: $("helpModal"),
+    closeSettings: $("closeSettings"),
+    closeHelp: $("closeHelp"),
+    doneSettings: $("doneSettings"),
+    doneHelp: $("doneHelp"),
+    facesInput: $("facesInput"),
+    facesMinus: $("facesMinus"),
+    facesPlus: $("facesPlus"),
+    facePresets: $("facePresets"),
+    minorInput: $("minorInput"),
+    normalInput: $("normalInput"),
+    clearAllBtn: $("clearAllBtn")
+  };
+
+  function buildTabs() {
+    el.zones.innerHTML = "";
+    ZONES.forEach(function (z) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "zone-tab";
+      b.dataset.zone = z.id;
+      b.style.setProperty("--zc", z.color);
+      b.style.setProperty("--zs", z.soft);
+      b.style.setProperty("--zb", z.border);
+      b.innerHTML = '<span class="zi">' + z.icon + '</span><span class="zn">' + esc(z.name) + "</span>";
+      b.addEventListener("click", function () { switchZone(z.id); });
+      el.zones.appendChild(b);
+    });
+  }
+
+  function updateTabs() {
+    Array.prototype.forEach.call(el.zones.children, function (b) {
+      var on = b.dataset.zone === state.activeZone;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-current", on ? "page" : "false");
+    });
+  }
+
+  function renderZone() {
+    var zd = zoneDef(state.activeZone);
+    var zone = zoneState();
+
+    el.panel.style.setProperty("--zc", zd.color);
+    el.panel.style.setProperty("--zs", zd.soft);
+    el.panel.style.setProperty("--zb", zd.border);
+    el.zoneIcon.textContent = zd.icon;
+    el.zoneTitle.textContent = zd.name;
+    el.zoneDesc.textContent = zd.desc;
+
+    if (document.activeElement !== el.event && el.event.value !== zone.event) {
+      el.event.value = zone.event;
+    }
+    el.threshold.textContent = String(zone.threshold);
+    el.thresholdRange.textContent = "范围 1 – " + (state.faces - 1);
+
+    if (document.activeElement !== el.nameA) el.nameA.value = state.sides[0].name;
+    if (document.activeElement !== el.nameB) el.nameB.value = state.sides[1].name;
+
+    renderSide(0);
+    renderSide(1);
+    renderCompare();
+    updateButtons();
+    updateTabs();
+  }
+
+  function renderSide(i) {
+    var zone = zoneState();
+    var r = zone.rolls[i];
+    var valueEl = i === 0 ? el.valueA : el.valueB;
+    var detailEl = i === 0 ? el.detailA : el.detailB;
+    var tierEl = i === 0 ? el.tierA : el.tierB;
+    var btn = i === 0 ? el.rollA : el.rollB;
+
+    valueEl.textContent = r ? String(r.value) : "?";
+    valueEl.classList.toggle("dim", !r);
+    detailEl.textContent = r ? "差值 " + signed(r.margin) : "等待投掷";
+
+    tierEl.hidden = !r;
+    if (r) {
+      tierEl.textContent = TIERS[r.tier].label;
+      tierEl.className = "side-tier " + TIERS[r.tier].cls;
+    } else {
+      tierEl.textContent = "";
+      tierEl.className = "side-tier";
+    }
+
+    btn.textContent = r ? "已投掷" : "投掷";
+    btn.disabled = state.rolling || !!r;
+  }
+
+  function renderCompare() {
+    var zone = zoneState();
+    var a = zone.rolls[0];
+    var b = zone.rolls[1];
+    var c = comparison(zone);
+
+    el.sideA.classList.remove("winner");
+    el.sideB.classList.remove("winner");
+
+    if (!a && !b) {
+      el.compare.className = "compare waiting";
+      el.cmpIcon.textContent = "⚖️";
+      el.cmpTitle.textContent = "双方各投一次";
+      el.cmpSub.textContent = "系统会按两人与判定值的差值，比较七档结果。";
+      return;
+    }
+
+    if (!a || !b) {
+      var rolled = a ? 0 : 1;
+      var other = rolled === 0 ? 1 : 0;
+      var r = zone.rolls[rolled];
+      el.compare.className = "compare waiting";
+      el.cmpIcon.textContent = "⏳";
+      el.cmpTitle.textContent = "等待 " + nameOf(other) + " 投掷…";
+      el.cmpSub.textContent = nameOf(rolled) + " " + r.value + "（" + signed(r.margin) + "） · " + TIERS[r.tier].label;
+      return;
+    }
+
+    el.compare.className = "compare " + (c.side === 0 ? "win-a" : (c.side === 1 ? "win-b" : "tie"));
+    el.cmpIcon.textContent = c.side === -1 ? "⚖️" : "🏆";
+    el.cmpTitle.textContent = c.side === -1 ? "势均力敌" : (nameOf(c.side) + " " + c.label);
+    el.cmpSub.textContent = nameOf(0) + " " + TIERS[a.tier].label + "（档位 " + signed(c.a.rank) + "） · " +
+      nameOf(1) + " " + TIERS[b.tier].label + "（档位 " + signed(c.b.rank) + "）";
+
+    if (c.side === 0) el.sideA.classList.add("winner");
+    if (c.side === 1) el.sideB.classList.add("winner");
+  }
+
+  function updateButtons() {
+    var zone = zoneState();
+    var any = !!zone.rolls[0] || !!zone.rolls[1];
+
+    el.rollA.disabled = state.rolling || !!zone.rolls[0];
+    el.rollB.disabled = state.rolling || !!zone.rolls[1];
+    el.rerollTh.disabled = state.rolling || any;
+    el.rerollEvent.disabled = state.rolling || !any;
+    el.newEvent.disabled = state.rolling;
+
+    el.event.disabled = state.rolling;
+    el.nameA.disabled = state.rolling;
+    el.nameB.disabled = state.rolling;
+    el.settingsBtn.disabled = state.rolling;
+  }
+
+  function renderLog() {
+    el.logCount.textContent = state.history.length ? state.history.length + " 条" : "";
+
+    if (!state.history.length) {
+      el.logList.innerHTML = '<div class="log-empty">还没有判定记录</div>';
+      return;
+    }
+
+    var html = "";
+    state.history.forEach(function (h) {
+      var z = zoneDef(h.zone);
+      var a = h.sides[0];
+      var b = h.sides[1];
+      var ta = TIERS[a.tier] || TIERS.nothing;
+      var tb = TIERS[b.tier] || TIERS.nothing;
+      var side = h.result ? h.result.side : -1;
+      var label = h.result && h.result.label ? h.result.label : "势均力敌";
+      var aName = a.name || "我方";
+      var bName = b.name || "对方";
+      var resText = side === -1 ? "势均力敌" : ((side === 0 ? aName : bName) + " " + label);
+      var resCls = side === 0 ? "" : (side === 1 ? "b" : "tie");
+      var when = "";
+      if (h.ts) {
+        var d = new Date(h.ts);
+        when = " · " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+      var thText = Number.isFinite(Number(h.threshold)) ? h.threshold : "?";
+      var facesText = Number.isFinite(Number(h.faces)) ? h.faces : state.faces;
+
+      html += '<div class="log-item" style="--zc:' + z.color + '">' +
+        '<div class="log-line1">' +
+          '<span class="log-zone">' + z.icon + " " + esc(z.name) + "</span>" +
+          '<span class="log-event">' + esc(h.event || "未命名事件") + "</span>" +
+          '<span class="log-th">判定值 ' + thText + " · d" + facesText + when + "</span>" +
+        "</div>" +
+        '<div class="log-line2">' +
+          '<span class="log-side">' + esc(aName) + " <b>" + a.value + "（" + signed(Number(a.margin) || 0) + "）" + '</b> <i class="ltier ' + ta.cls + '">' + ta.label + "</i></span>" +
+          '<span class="log-vs">VS</span>' +
+          '<span class="log-side">' + esc(bName) + " <b>" + b.value + "（" + signed(Number(b.margin) || 0) + "）" + '</b> <i class="ltier ' + tb.cls + '">' + tb.label + "</i></span>" +
+          '<span class="log-res ' + resCls + '">' + esc(resText) + "</span>" +
+        "</div>" +
+      "</div>";
+    });
+
+    el.logList.innerHTML = html;
+  }
+
+  function addHistory(zone) {
+    var c = comparison(zone);
+    if (!c) return;
+
+    var entry = {
+      ts: Date.now(),
+      zone: state.activeZone,
+      event: (zone.event || "").trim() || "未命名事件",
+      threshold: zone.threshold,
+      faces: state.faces,
+      sides: [
+        { name: nameOf(0), value: zone.rolls[0].value, margin: zone.rolls[0].margin, tier: zone.rolls[0].tier },
+        { name: nameOf(1), value: zone.rolls[1].value, margin: zone.rolls[1].margin, tier: zone.rolls[1].tier }
+      ],
+      result: { diff: c.diff, side: c.side, label: c.label }
+    };
+
+    state.history.unshift(entry);
+    if (state.history.length > MAX_HISTORY) state.history.pop();
+    saveState();
+    renderLog();
+  }
+
+  function rollSide(i) {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[i]) return;
+
+    state.rolling = true;
+    updateButtons();
+
+    var valueEl = i === 0 ? el.valueA : el.valueB;
+    var detailEl = i === 0 ? el.detailA : el.detailB;
+    var tierEl = i === 0 ? el.tierA : el.tierB;
+
+    var faces = state.faces;
+    var value = randInt(1, faces);
+    var margin = value - zone.threshold;
+    var tier = tierFor(margin);
+
+    valueEl.classList.remove("dim");
+    valueEl.classList.add("rolling");
+    tierEl.hidden = true;
+    detailEl.textContent = "投掷中…";
+
+    var duration = reduceMotion ? 0 : 520;
+    var start = performance.now();
+    var lastFlip = 0;
+
+    function frame(now) {
+      var t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      if (t < 1) {
+        var gap = 40 + 130 * t * t;
+        if (now - lastFlip >= gap) {
+          lastFlip = now;
+          valueEl.textContent = String(randInt(1, faces));
+        }
+        requestAnimationFrame(frame);
+      } else {
+        zone.rolls[i] = { value: value, margin: margin, tier: tier };
+        state.rolling = false;
+        valueEl.classList.remove("rolling");
+        renderSide(i);
+        renderCompare();
+        updateButtons();
+        saveState();
+        if (zone.rolls[0] && zone.rolls[1]) addHistory(zone);
+        if (navigator.vibrate) navigator.vibrate(10);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function switchZone(id) {
+    if (state.rolling || id === state.activeZone) return;
+    state.activeZone = id;
+    saveState();
+    renderZone();
+  }
+
+  function newEvent() {
+    if (state.rolling) return;
+    var zone = zoneState();
+    zone.event = "";
+    zone.threshold = randThreshold(state.faces);
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+    el.event.focus();
+  }
+
+  function rerollEvent() {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (!zone.rolls[0] && !zone.rolls[1]) return;
+    zone.rolls = [null, null];
+    saveState();
+    renderZone();
+  }
+
+  function rerollThreshold() {
+    if (state.rolling) return;
+    var zone = zoneState();
+    if (zone.rolls[0] || zone.rolls[1]) return;
+    zone.threshold = randThreshold(state.faces);
+    saveState();
+    renderZone();
+  }
+
+  function applyFaces(n) {
+    n = clampInt(n, MIN_FACES, MAX_FACES, state.faces);
+    el.facesInput.value = n;
+    if (n === state.faces) return;
+
+    state.faces = n;
+    ZONES.forEach(function (zd) {
+      var zone = state.zones[zd.id];
+      zone.threshold = randThreshold(n);
+      zone.rolls = [null, null];
+    });
+    saveState();
+    renderZone();
+    updateFacePresets();
+  }
+
+  function applyTiers() {
+    var minor = clampInt(el.minorInput.value, 0, 998, state.minorMax);
+    var normal = clampInt(el.normalInput.value, minor + 1, 999, minor + 1);
+    el.minorInput.value = minor;
+    el.normalInput.value = normal;
+
+    if (minor === state.minorMax && normal === state.normalMax) return;
+
+    state.minorMax = minor;
+    state.normalMax = normal;
+    ZONES.forEach(function (zd) {
+      state.zones[zd.id].rolls = [null, null];
+    });
+    saveState();
+    renderZone();
+  }
+
+  function updateFacePresets() {
+    Array.prototype.forEach.call(el.facePresets.children, function (b) {
+      b.classList.toggle("active", Number(b.dataset.faces) === state.faces);
+    });
+  }
+
+  function openSettings() {
+    if (state.rolling) return;
+    el.facesInput.value = state.faces;
+    el.minorInput.value = state.minorMax;
+    el.normalInput.value = state.normalMax;
+    updateFacePresets();
+    el.settingsModal.hidden = false;
+  }
+
+  function closeModal(modal) {
+    modal.hidden = true;
+  }
+
+  var clearArmed = false;
+  var clearTimer = null;
+
+  function resetClearButton() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearAllBtn.textContent = "清空全部判定记录";
+  }
+
+  function clearHistory() {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearAllBtn.textContent = "再点一次确认清空";
+      clearTimer = setTimeout(resetClearButton, 3000);
+      return;
+    }
+    state.history = [];
+    saveState();
+    renderLog();
+    resetClearButton();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  el.nameA.addEventListener("input", function () {
+    state.sides[0].name = el.nameA.value.slice(0, 12);
+    saveState();
+    renderCompare();
+  });
+
+  el.nameB.addEventListener("input", function () {
+    state.sides[1].name = el.nameB.value.slice(0, 12);
+    saveState();
+    renderCompare();
+  });
+
+  el.event.addEventListener("input", function () {
+    zoneState().event = el.event.value.slice(0, 40);
+    saveState();
+  });
+
+  el.rollA.addEventListener("click", function () { rollSide(0); });
+  el.rollB.addEventListener("click", function () { rollSide(1); });
+  el.rerollTh.addEventListener("click", rerollThreshold);
+  el.rerollEvent.addEventListener("click", rerollEvent);
+  el.newEvent.addEventListener("click", newEvent);
+
+  el.settingsBtn.addEventListener("click", openSettings);
+  el.helpBtn.addEventListener("click", function () { el.helpModal.hidden = false; });
+  el.closeSettings.addEventListener("click", function () { closeModal(el.settingsModal); });
+  el.doneSettings.addEventListener("click", function () { closeModal(el.settingsModal); });
+  el.closeHelp.addEventListener("click", function () { closeModal(el.helpModal); });
+  el.doneHelp.addEventListener("click", function () { closeModal(el.helpModal); });
+
+  el.settingsModal.addEventListener("click", function (e) {
+    if (e.target === el.settingsModal) closeModal(el.settingsModal);
+  });
+  el.helpModal.addEventListener("click", function (e) {
+    if (e.target === el.helpModal) closeModal(el.helpModal);
+  });
+
+  el.facesMinus.addEventListener("click", function () { applyFaces(state.faces - 1); });
+  el.facesPlus.addEventListener("click", function () { applyFaces(state.faces + 1); });
+  el.facesInput.addEventListener("change", function () { applyFaces(el.facesInput.value); });
+  el.minorInput.addEventListener("change", applyTiers);
+  el.normalInput.addEventListener("change", applyTiers);
+
+  Array.prototype.forEach.call(el.facePresets.children, function (b) {
+    b.addEventListener("click", function () { applyFaces(Number(b.dataset.faces)); });
+  });
+
+  el.clearAllBtn.addEventListener("click", clearHistory);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      closeModal(el.settingsModal);
+      closeModal(el.helpModal);
+    }
+  });
+
+  /* ---------- 初始化 ---------- */
+  buildTabs();
+  renderZone();
+  renderLog();
+  updateFacePresets();
+
+  if (!loaded) flushSave();
+})();
+</script>
+</body>
+</html>
